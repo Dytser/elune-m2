@@ -144,9 +144,6 @@ def load_skel(skel_path, model, name_base):
 # ---------------------------------------------------------------------------
 # Allied races: SKPD parent skeleton
 # ---------------------------------------------------------------------------
-# Set by the import operator ("Parent Skeleton" option); used before any search.
-parent_skel_override = ""
-
 _listfile_cache = {}
 
 
@@ -187,8 +184,6 @@ def _listfile_path(fid):
 
 def find_parent_skel(child_skel_path, fid):
     """Locate the parent .skel for ``fid`` near the child's export root."""
-    if parent_skel_override and os.path.isfile(parent_skel_override):
-        return parent_skel_override
     cached = _listfile_cache.get(fid)
     if cached and os.path.isfile(cached):
         return cached
@@ -387,8 +382,8 @@ def load_with_parents(skel_path, model, name_base, depth=0):
     ppath = find_parent_skel(skel_path, fid)
     if not ppath:
         print("[M2] .skel has parent FileDataID %d but the parent .skel was not found: "
-              "only this model's own animations are loaded (set 'Parent Skeleton' "
-              "on import)" % fid)
+              "only this model's own animations are loaded (set the Listfile in the "
+              "add-on preferences, or export with wow.export manifests)" % fid)
         return model
     print("[M2] parent skeleton %s" % os.path.basename(ppath))
     parent = M2Model()

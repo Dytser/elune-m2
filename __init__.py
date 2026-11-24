@@ -147,13 +147,6 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
                     "so triggers (sheathe, footsteps, cast, breath) fire in-game",
         default=True,
     )
-    parent_skel_path: StringProperty(
-        name="Parent Skeleton",
-        description="Allied races (Void Elf, Nightborne, Lightforged...): the .skel of "
-                    "the main race whose animations this model inherits. Leave empty to "
-                    "find it automatically next to the model (via the SKPD parent id)",
-        subtype="FILE_PATH", default="",
-    )
     anim_fps: bpy.props.IntProperty(
         name="Animation FPS",
         description="Frames per second used to convert millisecond keyframe times",
@@ -249,7 +242,6 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
         sub.prop(self, "anim_fps")
         sub.prop(self, "max_animations")
 
-        layout.prop(self, "parent_skel_path")
         layout.prop(self, "mirror_x")
         layout.prop(self, "normalize_uvs")
         layout.prop(self, "repair_weights")
@@ -275,13 +267,7 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
         for path in paths:
             try:
                 print("[M2] loading %s" % path, flush=True)
-                from .m2_import import skel as _skel_mod
-                _skel_mod.parent_skel_override = (
-                    bpy.path.abspath(self.parent_skel_path) if self.parent_skel_path else "")
-                try:
-                    model = m2_import.factory.load_model(path, self.expansion)
-                finally:
-                    _skel_mod.parent_skel_override = ""
+                model = m2_import.factory.load_model(path, self.expansion)
                 root = builder.build(
                     model,
                     import_armature=self.import_armature,
