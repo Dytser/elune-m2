@@ -29,8 +29,7 @@ TYPES = (
     ("robe", "Robe"), ("tabard", "Tabard"), ("armor", "Armor (generic)"), ("other", "Other"),
 )
 _TYPE_WORDS = {"cloth", "leather", "mail", "plate", "robe", "tabard", "armor"}
-_PIECES = {"sleeve", "glove", "gloves", "chest", "pant", "pants", "boot", "boots", "belt",
-           "bracer", "robe", "buckle", "tabard", "dress", "shirt", "combo"}
+_PIECES = outfit.PIECES
 _CODES = {r[3] for r in outfit.REGIONS}
 _NUM = re.compile(r"^(\d\d)([a-z]*)$")
 _FID = re.compile(r"^\d{4,}$")
@@ -152,6 +151,37 @@ def _common_name(names):
     return ""
 
 
+# developer / placeholder items that exist in the data ("GM3 Vest", "Fallback Armor"): never
+# the name of an outfit if a real item uses the same texture
+_PLACEHOLDER = re.compile(r"^(GM\d*|NPC|Test|Fallback|Deprecated|Monster|\[|PH)", re.I)
+_RECOLOR = re.compile(r"\s*\(\s*Recolor\s*\)|\s*\(([^)]*?)\s+Recolor\)", re.I)
+
+
+def _drop_recolor(label):
+    """'Mageweave Regalia (Recolor)' -> 'Mageweave Regalia'; '(Warsong Recolor)' -> '(Warsong)'."""
+    return _RECOLOR.sub(lambda m: " (%s)" % m.group(1) if m.group(1) else "", label).strip()
+
+
+def _frequent_prefix(names):
+    """The longest word prefix ('Black Mageweave') that at least two of ``names`` start with
+    and that covers a third or more of them; '' if there is none."""
+    toks = [n.split() for n in names]
+    best = ""
+    for size in range(4, 0, -1):
+        cnt = Counter(" ".join(t[:size]) for t in toks if len(t) > size)
+        for pre, c in cnt.most_common():
+            words = pre.split()
+            if (c >= 2 and c * 3 >= len(names) and sum(map(len, words)) > 3
+                    and words[-1].lower() not in _STOP):
+                return pre
+    return best
+
+
+def _nice(color):
+    """File-name colour token -> display text ('npc01' -> 'NPC 01', 'darkblue' -> 'Darkblue')."""
+    return re.sub(r"\bNpc(\d)", r"NPC \1", color.replace("_", " ").title())
+
+
 class Index:
     """Everything found under a components folder.
 
@@ -166,57 +196,133 @@ class Index:
         mod, so its outfits can be told apart."""
         self.root = root
         self.only_mod = False       # restrict every query to outfits the mod touches
+        self.gender = ""            # 'm'/'f': hide outfits with no texture for that gender
         names = _load_names()
         entries, tex = names["entries"], names["tex"]
         self.base_item = {}     # component base name -> item name (for the region search)
         # gid ("kind/skey/color") -> {"kind","label","regions":{region: base},"source","tier","tip","find"}
         self.groups = {}
-        hits = {}
+        cand = {}       # gid -> [(region, base, [entry ids, best-ranked first])]
         for key, *_ in outfit.REGIONS:
             modded = set(outfit.component_names(mod, key)) if mod else set()
+            genders = outfit.component_genders(root, key)
             for base in sorted(outfit.component_names(root, key), key=_priority):
                 kind, skey, label, color = parse(base)
                 gid = "%s/%s/%s" % (kind, skey, color)
                 g = self.groups.setdefault(gid, {"kind": kind, "label": label, "color": color, "regions": {},
                                                    "gkey": kind + "/" + skey})
                 g["regions"].setdefault(key, []).append(base)
+                g.setdefault("genders", set()).update(genders.get(base, ()))
                 if base in modded:
                     g["modded"] = True
-                ei = tex.get(base)
-                if ei is not None:
-                    hits.setdefault(gid, {}).setdefault(key, []).append(entries[ei])
-                    self.base_item[base] = entries[ei]["n"]
+                ids = tex.get(base)
+                if ids is not None:
+                    cand.setdefault(gid, []).append((key, base, [ids] if isinstance(ids, int) else ids))
+        hits = {}
+        for gid, found in cand.items():
+            # One texture is used by several items. Name each by the item that covers the most
+            # of this outfit's textures, so a piece shared with an unrelated item (a glove
+            # reused by a dungeon item) doesn't take over the outfit; ties go to the ranking.
+            cover = Counter(i for _, _, ids in found for i in set(ids))
+            for key, base, ids in found:
+                # Wowhead set first, then the earliest expansion (a texture keeps the name of the
+                # first item that used it, "Skycaller's Mail", not a later reuse), then coverage
+                best = max(ids, key=lambda i: (bool(entries[i].get("w")),
+                                               not _PLACEHOLDER.match(entries[i]["n"]),
+                                               -_tier_rank(entries[i]["t"]) if entries[i]["t"] else -99,
+                                               cover[i], -ids.index(i)))
+                hits.setdefault(gid, {}).setdefault(key, []).append(entries[best])
+                self.base_item[base] = entries[best]["n"]
         for gid, g in self.groups.items():
             self._describe(g, hits.get(gid, {}))
+        self._adopt_siblings()
         self._by = {}      # (source, tier) -> [gid]
         for gid, g in self.groups.items():
             self._by.setdefault((g["source"], g["tier"]), []).append(gid)
 
+    def _adopt_siblings(self):
+        """Colours of one file-name set that no item names take the set's name from a colour
+        that is named: the earliest expansion (vanilla first), then the most pieces. They keep
+        their own colour from the file name, like the recolours of a transmog set do."""
+        fam = {}
+        for g in self.groups.values():
+            fam.setdefault(g["gkey"], []).append(g)
+        for gs in fam.values():
+            named = [g for g in gs if g["source"] != "unmapped"]
+            lone = [g for g in gs if g["source"] == "unmapped"]
+            if len(gs) < 2 or not named:
+                continue
+            ref = min(named, key=lambda g: (_tier_rank(g["tier"]), -len(g["regions"]), g["label"]))
+            base = ref["name"]
+            if ref["tier"] == NO_TIER:
+                continue
+            # a colour whose only claim is a later item reusing the texture ('other': no set,
+            # raid or dungeon) is renamed too; sets, raids and dungeons keep their own names
+            lone += [g for g in named if g["source"] == "other" and g["name"] != base
+                     and _tier_rank(g["tier"]) > _tier_rank(ref["tier"])]
+            named = [g for g in named if g not in lone]
+            if not lone:
+                continue
+            taken = {g["cname"] for g in named}
+            for g in lone:
+                colour = g["cname"] or "Alt"
+                while colour in taken:
+                    colour += " II"
+                taken.add(colour)
+                label = base + " - " + colour
+                g.update(cname=colour, name=base, label=label, source=ref["source"], tier=ref["tier"],
+                         tip=label + " (named after its sibling colours)",
+                         find=" ".join((label, g["kind"], ref["tier"], SOURCE_LABEL[ref["source"]])).lower())
+
     @staticmethod
     def _describe(g, hits):
-        colour = g["color"].replace("_", " ").title()
+        colour = _nice(g["color"])
         flat = [e for k in _REGION_PREF for e in hits.get(k, [])] + \
                [e for k, v in hits.items() if k not in _REGION_PREF for e in v]
         if not flat:
             name = g["label"]
             label = name + (" - " + colour if colour else "")
-            g.update(name=name, label=label, source="unmapped", tier=NO_TIER, find=label.lower() + " " + g["kind"],
+            g["robe"] = g["kind"] == "robe"
+            g.update(cname=colour, name=name, label=label, source="unmapped", tier=NO_TIER, find=label.lower() + " " + g["kind"],
                      tip=label)
             return
-        src = ("raid" if any(e["c"] == "raid" for e in flat)
-               else "dungeon" if any(e["c"] == "dungeon" for e in flat)
-               else "set" if any(e["s"] for e in flat) else "other")
-        pool = [e for e in flat if e["c"] == src] or flat
+        # A Wowhead set ("w") names the outfit outright, and its category is the source; the
+        # unrelated items that share a texture (a dungeon glove) then can't rename it.
+        wow = [e for e in flat if e.get("w")]
+        if wow:
+            top = Counter(e["s"] for e in wow).most_common(1)[0][0]
+            pool = [e for e in wow if e["s"] == top]
+            src = Counter(e["c"] for e in pool).most_common(1)[0][0]
+            if src == "other" and any(e["s"] for e in pool):
+                src = "set"
+        else:
+            src = ("raid" if any(e["c"] == "raid" for e in flat)
+                   else "dungeon" if any(e["c"] == "dungeon" for e in flat)
+                   else "set" if any(e["s"] for e in flat) else "other")
+            pool = [e for e in flat if e["c"] == src] or flat
         setn = Counter(e["s"] for e in pool if e["s"]).most_common(1)
+        g["robe"] = g["kind"] == "robe" or any(e.get("r") for e in flat)
         inst = Counter(e["i"] for e in pool if e["i"]).most_common(1)
+        # Recolours of one transmog set keep the original set's name; the suffix is the set's
+        # own variant label ("Purple", "Heroic"), else the colour from the file name.
+        if setn:
+            var = Counter(e.get("v", "") for e in pool if e["s"] == setn[0][0] and e.get("v"))
+            if var:
+                colour = var.most_common(1)[0][0]
         tier = Counter(e["t"] for e in pool if e["t"]).most_common(1)
         label = setn[0][0] if setn else ""
         if not label:
             label = _common_name({e["n"] for e in flat})
-            if label and g["kind"] in ("cloth", "leather", "mail", "plate"):
+            if label and g["kind"] in ("cloth", "leather", "mail", "plate")                     and not label.lower().endswith(g["kind"]):
                 label += " " + g["kind"].title()        # 'Glorious' -> 'Glorious Plate'
-        label = label or pool[0]["n"]
+        # no set or shared name: the most common word prefix of the items, else the item that
+        # covers the most textures (rather than whichever came first)
+        label = (label or _frequent_prefix([e["n"] for e in pool])
+                 or Counter(e["n"] for e in pool).most_common(1)[0][0])
         inst = inst[0][0] if inst else ""
+        if colour:
+            label = _drop_recolor(label)     # the colour says it: "X (Recolor)" -> "X - Blue"
+        g["cname"] = colour
         g["name"] = label + (" (%s)" % inst if inst else "")
         g["label"] = g["name"] + (" - " + colour if colour else "")
         g["source"] = src
@@ -230,7 +336,8 @@ class Index:
     # --- browsing -----------------------------------------------------------
     def _ok(self, gid, kind):
         g = self.groups[gid]
-        return (kind in ("", "ALL") or g["kind"] == kind) and (g.get("modded") or not self.only_mod)
+        return ((kind in ("", "ALL") or g["kind"] == kind) and (g.get("modded") or not self.only_mod)
+                and (not self.gender or self.gender in g["genders"] or "u" in g["genders"]))
 
     def kinds(self):
         have = {g["kind"] for g in self.groups.values()}
@@ -288,7 +395,7 @@ class Index:
         out = []
         for gid in self._sets(source, tier, "ALL").get(gkey, []):
             g = self.groups[gid]
-            colour = g["color"].replace("_", " ").title() or "Default"
+            colour = g.get("cname") or "Default"
             out.append((gid, "%s - %s" % (colour, g["name"]), g["tip"]))
         return sorted(out, key=lambda x: x[1].lower())
 
@@ -333,3 +440,4 @@ def get_index(root, mod=""):
 
 def clear_cache():
     _cache.clear()
+    _names.clear()          # re-read outfit_names.json too (it may have been regenerated)

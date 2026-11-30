@@ -11,7 +11,10 @@ is left empty and untouched. Rectangles below are for 1024 wide and scale with i
 Everything here works without Blender (images are numpy RGBA, top row first).
 """
 
+import hashlib
+import json
 import os
+import re
 import struct
 import zlib
 
@@ -31,16 +34,72 @@ REGIONS = (
     ("foot",        "Foot",        "FootTexture",       "fo", (256, 448, 256, 64)),
 )
 REGION_BY_KEY = {r[0]: r for r in REGIONS}
+# piece words in component file names
+PIECES = frozenset({"sleeve", "glove", "gloves", "chest", "pant", "pants", "boot", "boots", "belt",
+                    "bracer", "robe", "buckle", "tabard", "dress", "shirt", "combo"})
+# The paintable outfit is two atlases, so items that cover each other in game keep their own
+# pixels and files: (name, region keys). Hands and feet are only ever Extras.
+SECTIONS = (
+    ("Garments", ("arm_upper", "arm_lower", "torso_upper", "torso_lower",
+                  "leg_upper", "leg_lower")),
+    ("Extras", tuple(r[0] for r in REGIONS)),
+)
+_EXTRAS = ("glove", "gloves", "boot", "boots", "belt", "buckle", "bracer")  # preferred first
+_MAIN_GARMENT = {"arm_upper": ("sleeve",), "arm_lower": ("sleeve",), "torso_upper": ("chest",),
+                 "torso_lower": ("chest",), "leg_upper": ("pant", "pants"),
+                 "leg_lower": ("pant", "pants")}
+# Nominal atlas width used by the add-on: a 1024x1024 body atlas, which holds the HD
+# (512 px wide) components at their own size.
+ATLAS_SIZE = 2048
 _EXTS = (".png", ".blp")
 # Never fall back to the other gender: if a region has no female file the game draws nothing there.
 _GENDER_ORDER = {"m": ("m", "u"), "f": ("f", "u")}
 
 
+def piece(name):
+    """The piece word of a component name ('boot', 'pant', ...), the last one if there are
+    several ('robe_a_01_pants_lu' is pants); '' if it has none."""
+    return next((t for t in reversed(name.lower().split("_")) if t in PIECES), "")
+
+
+def split_sections(key, names, robe=False):
+    """A region's textures as ``[garments, extras]``, each best default first: one texture per
+    section can be on at a time. Gloves go before bracers, pants before a robe (the other way
+    round for a ``robe`` outfit)."""
+    out = [[], []]
+    for name in names:
+        extra = piece(name) in _EXTRAS or key not in SECTIONS[0][1]
+        out[extra].append(name)
+    main = _MAIN_GARMENT.get(key, ())
+    first = ("robe",) if robe and "pant" in main else main
+    out[0].sort(key=lambda n: 0 if piece(n) in first else 2 if piece(n) == "robe" else 1)
+    out[1].sort(key=lambda n: _EXTRAS.index(piece(n)) if piece(n) in _EXTRAS else len(_EXTRAS))
+    return out
+
+
+def default_slots(found, robe=False):
+    """``[{region: texture on}]`` per section, from ``{region: "a+b+c"}`` of one outfit."""
+    out = [{} for _ in SECTIONS]
+    for key, *_ in REGIONS:
+        names = [n for n in found.get(key, "").split(LAYER_SEP) if n]
+        for section, choices in enumerate(split_sections(key, names, robe)):
+            if choices and key in SECTIONS[section][1]:
+                out[section][key] = choices[0]
+    return out
+
+
 def region_rect(key, atlas):
-    """Pixel rect (x, y, w, h), top-left origin, of a region on an ``atlas``-wide (2:1) atlas."""
+    """Pixel rect (x, y, w, h), top-left origin, of a region. ``atlas`` is the nominal width of
+    the full 2:1 skin (1024 -> regions scaled 1:1); the stored atlas image is only its left,
+    body half, a square ``atlas // 2`` px on a side (see ``nominal_width``)."""
     s = atlas / 1024.0
     x, y, w, h = REGION_BY_KEY[key][4]
     return int(x * s), int(y * s), int(w * s), int(h * s)
+
+
+def nominal_width(rgba):
+    """The ``atlas`` value of a stored (square, body-only) atlas array."""
+    return rgba.shape[1] * 2
 
 
 # ---------------------------------------------------------------------------
@@ -202,6 +261,18 @@ def component_names(root, key):
     return sorted(out)
 
 
+def component_genders(root, key):
+    """{base name: set of genders ('m', 'f', 'u') it has a file for} for a region."""
+    out = {}
+    for folder in region_folders(root, key):
+        for low in _listing(folder):
+            stem, ext = os.path.splitext(low)
+            if ext in _EXTS:
+                g = stem[-1] if stem[-2:-1] == "_" and stem[-1:] in "mfu" else "u"
+                out.setdefault(stem[:-2] if g != "u" or stem[-2:] == "_u" else stem, set()).add(g)
+    return out
+
+
 def find_component(root, key, name, gender="m"):
     """Resolve ``name`` to ``(path, gender_suffix)``. Prefers ``gender``, then unisex."""
     folders = region_folders(root, key)
@@ -248,7 +319,7 @@ def build_atlas(root, slots, atlas, gender="m", log=print):
 
     Returns ``(rgba, used)`` where ``used`` maps region key -> path pasted.
     """
-    img = np.zeros((atlas // 2, atlas, 4), np.uint8)
+    img = np.zeros((atlas // 2, atlas // 2, 4), np.uint8)
     used = {}
     for key, name in slots.items():
         if not name:
@@ -273,17 +344,18 @@ def build_atlas(root, slots, atlas, gender="m", log=print):
     return img, used
 
 
-def split_atlas(rgba, root, slots, out_dir, gender="m", suffix="",
+def split_atlas(rgba, root, slots, out_dir, gender="m", only=None,
                 native_size=False, write_png=True, write_blp=True, log=print):
     """Cut the selected regions out of ``rgba`` and save them under ``out_dir``.
 
     Files go to ``out_dir/Item/TextureComponents/<Region>Texture/<name>_<g>.blp``
-    (the game's own layout). Returns the list of written paths.
+    (the game's own layout). ``only``: region keys to write (None = all selected). Returns the
+    list of written paths.
     """
-    atlas = rgba.shape[1]
+    atlas = nominal_width(rgba)
     written = []
     for key, name in slots.items():
-        if not name:
+        if not name or (only is not None and key not in only):
             continue
         hit, name = resolve(root, key, name, gender)    # layered regions export to the first layer found
         g = hit[1] if hit else ("u" if gender not in ("m", "f") else gender)
@@ -299,7 +371,7 @@ def split_atlas(rgba, root, slots, out_dir, gender="m", suffix="",
                 pass
         folder = os.path.join(out_dir, "Item", "TextureComponents", REGION_BY_KEY[key][2])
         os.makedirs(folder, exist_ok=True)
-        base = os.path.join(folder, "%s%s%s" % (name, suffix, "_" + g if g else ""))
+        base = os.path.join(folder, "%s%s" % (name, "_" + g if g else ""))
         if write_png:
             textures.write_png(base + ".png", piece)
             written.append(base + ".png")
@@ -308,3 +380,114 @@ def split_atlas(rgba, root, slots, out_dir, gender="m", suffix="",
                 f.write(blp_encode.encode_blp(piece))
             written.append(base + ".blp")
     return written
+
+
+# ---------------------------------------------------------------------------
+# Library atlas files: an editable 32-bit TGA per outfit and section, a .json beside each
+# ---------------------------------------------------------------------------
+ATLAS_SUFFIXES = ("_garments.tga", "_extras.tga")     # one per entry of SECTIONS
+
+
+def safe_name(text):
+    """``text`` as a file or folder name."""
+    return re.sub(r"[^\w\- ]+", "", text).strip()[:80] or "outfit"
+
+
+def atlas_folder(mod="", gid=""):
+    """Library-relative folder of the atlas files: base game and each mod are kept apart. With
+    an outfit id (``kind/set/colour``), its armor type's folder ('Plate') inside that."""
+    folder = "atlases/" + ("Mods/" + safe_name(mod) if mod else "World of Warcraft")
+    return folder + "/" + safe_name(gid.split("/")[0].title()) if gid else folder
+
+
+def atlas_key(gid, gender, mod=""):
+    """What identifies an outfit's atlas file. Deliberately not its textures, which change when
+    a mod folder gains files: an edited atlas must still be found afterwards."""
+    return hashlib.md5(("%s|%s|%s" % (gid, gender, mod)).encode()).hexdigest()[:8]
+
+
+def find_atlas(lib, gid, gender, mod="", section=0):
+    """A section's atlas TGA of the outfit in the library folder, or ''. Also looks outside the
+    armor type folder, where atlases were first saved."""
+    tail = "_%s%s" % (atlas_key(gid, gender, mod), ATLAS_SUFFIXES[section])
+    for rel in (atlas_folder(mod, gid), atlas_folder(mod)):
+        folder = os.path.join(lib, *rel.split("/")) if lib else ""
+        if not os.path.isdir(folder):
+            continue
+        hits = sorted(n for n in os.listdir(folder) if n.lower().endswith(tail))
+        if hits:
+            return os.path.join(folder, hits[0])
+    return ""
+
+
+def _replace_file(path, data):
+    """Write a file in one step, so a failure never leaves a half-written one behind."""
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def write_tga(path, rgba):
+    """uint8 RGBA (h,w,4), top row first -> uncompressed 32-bit TGA. Colour is kept exactly,
+    also where alpha is 0."""
+    h, w = rgba.shape[:2]
+    # true colour, 32 bit of which 8 alpha, bottom-left origin, BGRA
+    head = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, w, h, 32, 8)
+    _replace_file(path, head + np.ascontiguousarray(rgba[::-1][..., [2, 1, 0, 3]]).tobytes())
+
+
+def atlas_problem(path):
+    """Why an atlas TGA can't be split back into textures, or ''."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(18)
+    except OSError:
+        return "The atlas file can't be read: %s" % path
+    if len(head) < 18:
+        return "The atlas file is incomplete: %s" % path
+    w, h, bits = struct.unpack_from("<HHB", head, 12)
+    if bits != 32:
+        return ("%s was saved as %d-bit, so it has no alpha. Save it again as a 32-bit TGA."
+                % (os.path.basename(path), bits))
+    if w != h:
+        return "%s is %dx%d; the atlas must stay square." % (os.path.basename(path), w, h)
+    return ""
+
+
+def file_stamp(path):
+    """Changes whenever the file is written; None if it is gone."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
+def region_hashes(rgba):
+    """{region key: hash of its pixels}."""
+    atlas = nominal_width(rgba)
+    out = {}
+    for key, *_ in REGIONS:
+        x, y, w, h = region_rect(key, atlas)
+        out[key] = hashlib.md5(np.ascontiguousarray(rgba[y:y + h, x:x + w]).tobytes()).hexdigest()
+    return out
+
+
+def _meta_path(atlas_path):
+    return os.path.splitext(atlas_path)[0] + ".json"
+
+
+def write_meta(atlas_path, meta):
+    """``meta``: gid, gender, mod, slots {region: texture on} and original {region: hash of the
+    pixels as generated}, which is how edited regions are told apart later."""
+    _replace_file(_meta_path(atlas_path), json.dumps(meta, indent=1).encode("utf8"))
+
+
+def read_meta(atlas_path):
+    try:
+        with open(_meta_path(atlas_path), encoding="utf8") as f:
+            meta = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return meta if isinstance(meta, dict) and "slots" in meta and "original" in meta else None

@@ -9,7 +9,7 @@ import base64
 import bpy
 from mathutils import Vector, Matrix
 
-from . import anim_builder
+from . import anim_builder, uvs
 from . import anim_data
 from . import bone_groups
 from . import bone_names
@@ -401,6 +401,9 @@ def _make_mesh_object(model, subs, name, mirror_x, batch_for_submesh,
         uv2_layer = mesh.uv_layers.new(name="UVMap2")
         uv2_layer.data.foreach_set("uv", uv2_flat)
         mesh.uv_layers.active_index = 0
+    # Player characters also get the outfit atlas UV map; "UVMap" stays the active one.
+    if uvs.uses_character_skin(mesh):
+        uvs.add_atlas_uv(mesh)
 
     # Tag each vertex with a representative M2 global index. Export's in-place
     try:

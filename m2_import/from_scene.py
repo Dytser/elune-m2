@@ -16,6 +16,7 @@ from .scene_reader import geoset_id_from_name
 from . import names
 from . import anim_data
 from . import coords
+from . import uvs
 
 
 def _crc(name):
@@ -1424,7 +1425,7 @@ def _build_mesh(model, objects, g2b, mirror_x, specs):
             pass
         mw = obj.matrix_world
         nmat = mw.to_3x3().inverted_safe().transposed()
-        uv_layer = mesh.uv_layers.active
+        uv_layer = uvs.export_uv_layer(mesh)
         uv2_layer = mesh.uv_layers.get("UVMap2")     # second set for multi-layer materials
         g2b_obj = {}
         for gi, vg in enumerate(obj.vertex_groups):
