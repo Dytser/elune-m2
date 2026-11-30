@@ -23,6 +23,7 @@ them in an operator and a panel.
 import bpy
 from mathutils import Vector, Matrix
 from mathutils.kdtree import KDTree
+from . import uvs
 
 # Custom properties that belong to the geometry itself and must not be
 # copied between meshes of a different vertex order.
@@ -569,7 +570,8 @@ def copy_missing_uv_layers(src, dst):
     """Give dst every UV set src has and dst lacks (UVMap2 for the eye-glow
     layers, for one), filled per loop from the nearest src face so seams
     stay intact. Returns the names created."""
-    missing = [uv.name for uv in src.data.uv_layers if uv.name not in dst.data.uv_layers]
+    missing = [uv.name for uv in src.data.uv_layers
+               if uv.name not in dst.data.uv_layers and uv.name != uvs.ATLAS_UV]
     if not missing or not len(src.data.polygons) or not len(dst.data.polygons):
         return []
     smw, dmw = src.matrix_world, dst.matrix_world

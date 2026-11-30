@@ -47,6 +47,7 @@ from . import anim_data
 from . import bone_names
 from . import coords
 from .anim_builder import BONE_LENGTH
+from . import uvs
 
 
 class ExportError(Exception):
@@ -65,7 +66,7 @@ def read_vertex_updates(objects, mirror_x=False):
         n = len(mesh.vertices)
         vidx = [0] * n
         mesh.attributes["m2_vidx"].data.foreach_get("value", vidx)
-        uv_layer = mesh.uv_layers.active
+        uv_layer = uvs.export_uv_layer(mesh)
         vert_loop = [-1] * n
         for loop in mesh.loops:
             if vert_loop[loop.vertex_index] < 0:
@@ -501,7 +502,7 @@ def _read_geometry(model, objects, meta, mirror_x):
         bone_groups[obj] = g2b
 
         # per-vertex UV and normal (take the first loop touching each vertex)
-        uv_layer = mesh.uv_layers.active
+        uv_layer = uvs.export_uv_layer(mesh)
         uv2_layer = mesh.uv_layers.get("UVMap2")
         vert_loop = [-1] * len(mesh.vertices)
         for loop in mesh.loops:

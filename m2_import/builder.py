@@ -9,13 +9,14 @@ import base64
 import bpy
 from mathutils import Vector, Matrix
 
-from . import anim_builder
+from . import anim_builder, uvs
 from . import anim_data
 from . import bone_groups
 from . import bone_names
 from . import coords
 from . import geoset_names
 from . import meta
+from . import textures
 from .anim_builder import BONE_LENGTH
 
 
@@ -44,6 +45,40 @@ _TEXTURE_TYPE_NAMES = {
     9: "UISkin", 10: "TaurenMane", 11: "MonsterSkin1", 12: "MonsterSkin2",
     13: "MonsterSkin3", 14: "ItemIcon",
 }
+
+
+# Short material names for client-supplied textures (M2Texture.type).
+_TEXTURE_TYPE_SHORT = {
+    1: "Skin", 2: "ObjectSkin", 3: "WeaponBlade", 4: "WeaponHandle", 5: "Environment",
+    6: "Hair", 7: "FacialHair", 8: "SkinExtra", 9: "UISkin", 10: "Accessory",
+    11: "MonsterSkin1", 12: "MonsterSkin2", 13: "MonsterSkin3", 14: "ItemIcon",
+    15: "GuildBackground", 16: "GuildEmblemColor", 17: "GuildBorder", 18: "GuildEmblem",
+    19: "Eyes", 20: "Jewelry", 21: "SecondarySkin", 22: "SecondaryHair",
+    23: "SecondaryArmor",
+}
+
+
+_BLEND_SHORT = {1: "AlphaKey", 2: "Alpha", 3: "NoAlphaAdd", 4: "Add", 5: "Mod", 6: "Mod2x",
+                7: "BlendAdd"}
+
+
+def _material_role(model, batch, section_id, is_char):
+    """A short readable name for what a batch's material draws: 'Skin', 'Eyes', 'Hair',
+    'EyeGlow', or the texture's file name for plain textured parts."""
+    texes = _batch_textures(model, batch)
+    if not texes:
+        return "Material_%d" % batch.material_index
+    t = texes[0]
+    if t.type:
+        return _TEXTURE_TYPE_SHORT.get(t.type, "Type_%d" % t.type)
+    if is_char and section_id // 100 == 17:
+        return "EyeGlow"
+    if t.filename:
+        stem = os.path.splitext(os.path.basename(t.filename.replace("\\", "/")))[0]
+        if stem:
+            return stem
+    fid = meta.texture_file_id(t)
+    return "Texture_%d" % fid if fid else "Material_%d" % batch.material_index
 
 
 def _batch_textures(model, batch):
@@ -136,6 +171,20 @@ def _stamp_material(mat, model, batch):
         _log("warning: could not sync panel props on %s: %r" % (mat.name, exc))
 
 
+def _texture_layers(model, batch):
+    """Per-layer texture description for :meth:`TextureContext.apply`."""
+    layers = []
+    for k, t in enumerate(_batch_textures(model, batch)):
+        ci = batch.texture_coord_combo + k
+        coord = (int(model.tex_coord_combos[ci])
+                 if 0 <= ci < len(model.tex_coord_combos) else k)
+        layers.append({
+            "filename": t.filename or "",
+            "fid": 0 if t.filename else int(t.file_data_id or 0),
+            "type": int(t.type), "flags": int(t.flags), "coord": coord})
+    return layers
+
+
 def _normalize_uv_tiles(uv_flat, faces, face_slot, slot_textures):
     """Shift every UV island by whole tiles onto the 0..1 grid.
 
@@ -199,7 +248,7 @@ def _normalize_uv_tiles(uv_flat, faces, face_slot, slot_textures):
 
 def _make_mesh_object(model, subs, name, mirror_x, batch_for_submesh,
                       arm_obj, collection, weld_seams=True, normalize_uvs=True,
-                      repair_weights=True):
+                      repair_weights=True, tex_ctx=None):
     """Build one mesh object from a list of (submesh_index, submesh) pairs."""
     skin = model.skin
     tri = skin.triangles
@@ -239,6 +288,15 @@ def _make_mesh_object(model, subs, name, mirror_x, batch_for_submesh,
 
     materials = []        # ordered (name, batch) pairs
     slot_lookup = {}      # name -> slot index
+    # One Blender material per distinct key for the whole model, named after its role
+    # ("Skin", "Eyes", ...) instead of the long texture + render-state key.
+    mat_cache = model.__dict__.setdefault("_mat_cache", {})
+    used_names = model.__dict__.setdefault("_mat_used", {})
+    is_char = geoset_names.is_character([s.skin_section_id for s in model.skin.submeshes])
+
+    section_of = {i: s.skin_section_id for i, s in enumerate(model.skin.submeshes)}
+
+    role = {}
 
     def slot_for_submesh(si):
         b = batch_for_submesh.get(si)
@@ -257,6 +315,7 @@ def _make_mesh_object(model, subs, name, mirror_x, batch_for_submesh,
                                               int(mm.flags),
                                               int(b.material_layer))
             mat_name = "%s_t%d_%s" % (base, first_type, state)
+            role[mat_name] = _material_role(model, b, section_of.get(si, 0), is_char)
         if mat_name not in slot_lookup:
             slot_lookup[mat_name] = len(materials)
             materials.append((mat_name, b))
@@ -292,9 +351,29 @@ def _make_mesh_object(model, subs, name, mirror_x, batch_for_submesh,
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
 
     for mat_name, batch in materials:
-        mat = bpy.data.materials.get(mat_name) or bpy.data.materials.new(mat_name)
+        mat = mat_cache.get(mat_name)
+        if mat is None or mat.name not in bpy.data.materials:
+            base = role.get(mat_name, mat_name)
+            if base in used_names and used_names[base] != mat_name:
+                # same role, different render state: say how it differs
+                mi = batch.material_index if batch is not None else -1
+                bm = int(model.materials[mi].blend_mode) if 0 <= mi < len(model.materials) else 0
+                alt = "%s_%s" % (base, _BLEND_SHORT.get(bm, "Blend%d" % bm) if bm else "Opaque")
+                base = alt if alt not in used_names else base
+            used_names.setdefault(base, mat_name)
+            mat = bpy.data.materials.new(base)
+            mat["m2_material_key"] = mat_name
+            mat_cache[mat_name] = mat
         mat.use_nodes = True
         _stamp_material(mat, model, batch)
+        if tex_ctx is not None and batch is not None:
+            try:
+                mi = batch.material_index
+                blend = (int(model.materials[mi].blend_mode)
+                         if 0 <= mi < len(model.materials) else 0)
+                tex_ctx.apply(mat, _texture_layers(model, batch), blend)
+            except Exception as exc:  # noqa: BLE001 - textures are optional
+                _log("warning: textures failed on %s: %r" % (mat.name, exc))
         mesh.materials.append(mat)
     for poly, slot in zip(mesh.polygons, face_slot):
         poly.material_index = slot
@@ -322,6 +401,9 @@ def _make_mesh_object(model, subs, name, mirror_x, batch_for_submesh,
         uv2_layer = mesh.uv_layers.new(name="UVMap2")
         uv2_layer.data.foreach_set("uv", uv2_flat)
         mesh.uv_layers.active_index = 0
+    # Player characters also get the outfit atlas UV map; "UVMap" stays the active one.
+    if uvs.uses_character_skin(mesh):
+        uvs.add_atlas_uv(mesh)
 
     # Tag each vertex with a representative M2 global index. Export's in-place
     try:
@@ -503,8 +585,11 @@ def _build_armature(model, name, mirror_x, collection, bone_tilt=0.0,
     return arm_obj
 
 
-# Groups from here up are accessories (e.g. 3701, 3902) and never go in Core Model.
-CORE_MAX_GROUP = 32
+# Groups above this are accessories (e.g. 3701, 3902) and never go in Core Model.
+CORE_MAX_GROUP = 33
+# Groups that are never part of the core model although they sit below CORE_MAX_GROUP:
+# facial jewellery (16xx) and eye effects (17xx) each get their own geoset collection.
+NON_CORE_GROUPS = {16, 17}
 # Extra geosets that belong in Core Model although they are not a group's
 # default piece: 3202 is the second head mesh (3201/3202 = tongue + head).
 CORE_EXTRA_IDS = {3202}
@@ -512,12 +597,12 @@ CORE_EXTRA_IDS = {3202}
 
 def _is_core(sid, group_lowest):
     """Core Model = a group's default piece (its lowest id, if that is variant
-    0 or 1), for the character groups only, plus CORE_EXTRA_IDS."""
+    0 or 1), for the character groups only (33 = eyes), plus CORE_EXTRA_IDS."""
     if sid in CORE_EXTRA_IDS:
         return True
     group = sid // 100
-    return (group <= CORE_MAX_GROUP and sid == group_lowest
-            and sid % 100 <= 1)
+    return (group <= CORE_MAX_GROUP and group not in NON_CORE_GROUPS
+            and sid == group_lowest and sid % 100 <= 1)
 
 
 def _find_layer_collection(coll, lc=None):
@@ -660,7 +745,8 @@ def build(model, *, import_armature=True, mirror_x=False,
           collection=None, bone_tilt=0.0, weld_seams=True, import_bounds=True,
           normalize_uvs=True, repair_weights=True,
           import_events=True, show_helpers=False, infer_bone_names=False,
-          organize_bones=True, show_all_collections=False):
+          organize_bones=True, show_all_collections=False,
+          import_textures=True, texture_root="", listfile=""):
     """Create Blender objects from ``model``."""
     # What this import left hidden (the operator reports it in a popup).
     model.hidden_collections = []
@@ -707,6 +793,13 @@ def build(model, *, import_armature=True, mirror_x=False,
             wm.progress_end()
         return empty
 
+    tex_ctx = None
+    if import_textures:
+        tex_ctx = textures.TextureContext(
+            model.source_path, texture_root, listfile,
+            file_ids=[t.file_data_id for t in model.textures if not t.filename],
+            log=_log)
+
     arm_obj = None
     if import_armature:
         arm_obj = _build_armature(model, name, mirror_x, collection,
@@ -730,7 +823,7 @@ def build(model, *, import_armature=True, mirror_x=False,
             obj_name = "%s_%04d" % (lab or "Geoset", sub.skin_section_id)
             obj = _make_mesh_object(
                 model, [(si, sub)], obj_name, mirror_x,
-                batch_for_submesh, arm_obj, collection, weld_seams=weld_seams, normalize_uvs=normalize_uvs, repair_weights=repair_weights)
+                batch_for_submesh, arm_obj, collection, weld_seams=weld_seams, normalize_uvs=normalize_uvs, repair_weights=repair_weights, tex_ctx=tex_ctx)
             if obj is not None:
                 obj["m2_order"] = si                      # submesh index in skin
                 obj["m2_skin_section_id"] = sub.skin_section_id
@@ -746,11 +839,13 @@ def build(model, *, import_armature=True, mirror_x=False,
         _log("building merged mesh")
         obj = _make_mesh_object(
             model, list(enumerate(skin.submeshes)), name, mirror_x,
-            batch_for_submesh, arm_obj, collection, weld_seams=weld_seams, normalize_uvs=normalize_uvs, repair_weights=repair_weights)
+            batch_for_submesh, arm_obj, collection, weld_seams=weld_seams, normalize_uvs=normalize_uvs, repair_weights=repair_weights, tex_ctx=tex_ctx)
         if obj is not None:
             created.append(obj)
         _progress(60)
     _log("geometry done (%d objects)" % len(created))
+    if tex_ctx is not None:
+        _log(tex_ctx.summary())
     if split_geosets and created:
         model.hidden_collections += _group_geosets(
             created, collection, hide=not show_all_collections)

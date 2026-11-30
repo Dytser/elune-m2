@@ -17,6 +17,7 @@ from . import m2_import
 from .m2_import import versions, builder
 from .m2_import import m2_ui
 from .m2_import import m2_physics_ui
+from .m2_import import outfit_ui
 from .m2_import import prefs, listfile_update
 
 
@@ -125,6 +126,12 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
                     "the camera looks",
         default=True,
     )
+    import_textures: BoolProperty(
+        name="Import Textures",
+        description="Find each material's texture next to the model (PNG/WebP "
+                    "first, else BLP converted to PNG) and add it to the material",
+        default=True,
+    )
     show_helpers: BoolProperty(
         name="Show Helpers",
         description="Keep the 'Helpers' collection (attachment and event empties, "
@@ -146,13 +153,6 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
                     "its bone. Also fills in standard events the model is missing "
                     "so triggers (sheathe, footsteps, cast, breath) fire in-game",
         default=True,
-    )
-    parent_skel_path: StringProperty(
-        name="Parent Skeleton",
-        description="Allied races (Void Elf, Nightborne, Lightforged...): the .skel of "
-                    "the main race whose animations this model inherits. Leave empty to "
-                    "find it automatically next to the model (via the SKPD parent id)",
-        subtype="FILE_PATH", default="",
     )
     anim_fps: bpy.props.IntProperty(
         name="Animation FPS",
@@ -242,6 +242,12 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
         sub_h = layout.column()
         sub_h.enabled = not self.show_all_collections
         sub_h.prop(self, "show_helpers")
+        layout.prop(self, "import_textures")
+        if self.import_textures:
+            box = layout.box()
+            box.label(text="Looks next to the .m2 and above it, then in:", icon="INFO")
+            box.label(text=prefs.path("game_path") or "(no Game Export Folder set)")
+            box.operator("m2.open_preferences", icon="PREFERENCES")
         col.prop(self, "bone_tilt")
         col.prop(self, "weld_seams")
         sub = col.column()
@@ -249,7 +255,6 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
         sub.prop(self, "anim_fps")
         sub.prop(self, "max_animations")
 
-        layout.prop(self, "parent_skel_path")
         layout.prop(self, "mirror_x")
         layout.prop(self, "normalize_uvs")
         layout.prop(self, "repair_weights")
@@ -275,13 +280,7 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
         for path in paths:
             try:
                 print("[M2] loading %s" % path, flush=True)
-                from .m2_import import skel as _skel_mod
-                _skel_mod.parent_skel_override = (
-                    bpy.path.abspath(self.parent_skel_path) if self.parent_skel_path else "")
-                try:
-                    model = m2_import.factory.load_model(path, self.expansion)
-                finally:
-                    _skel_mod.parent_skel_override = ""
+                model = m2_import.factory.load_model(path, self.expansion)
                 root = builder.build(
                     model,
                     import_armature=self.import_armature,
@@ -298,6 +297,9 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
                     import_bounds=self.import_bounds,
                     import_events=self.import_events,
                     show_helpers=self.show_helpers,
+                    import_textures=self.import_textures,
+                    texture_root=prefs.path("game_path"),
+                    listfile=prefs.path("listfile"),
                     normalize_uvs=self.normalize_uvs,
                     repair_weights=self.repair_weights,
                     infer_bone_names=self.infer_bone_names,
@@ -1012,9 +1014,11 @@ def register():
     listfile_update.register()
     m2_ui.register()
     m2_physics_ui.register()
+    outfit_ui.register()
 
 
 def unregister():
+    outfit_ui.unregister()
     m2_physics_ui.unregister()
     m2_ui.unregister()
     listfile_update.unregister()

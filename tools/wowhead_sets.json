@@ -1,0 +1,6863 @@
+{
+"sets":[
+{
+"id":1127,
+"name":"Mageweave Regalia",
+"cat":"Classic World Set",
+"items":[
+9998,
+19133,
+31230,
+20690,
+13525
+]
+},
+{
+"id":111,
+"name":"Ceremonial Leather Garb",
+"cat":"Classic World Set",
+"items":[
+15064,
+15065,
+3314
+]
+},
+{
+"id":330,
+"name":"Glorious Plate",
+"cat":"Classic World Set",
+"items":[
+14971,
+14966,
+14968,
+14970,
+14972,
+14974,
+14967
+]
+},
+{
+"id":340,
+"name":"Bloodscale Plate",
+"cat":"Classic World Set",
+"items":[
+24947
+]
+},
+{
+"id":404,
+"name":"Judgement Armor (Recolor)",
+"cat":"Tier 2 Raid Set",
+"items":[
+27790,
+27539,
+27897,
+27548,
+27748,
+28221,
+27489,
+27457
+]
+},
+{
+"id":1800,
+"name":"Stormwind Set",
+"cat":"Garrison Set",
+"items":[
+117407,
+117408,
+117409
+]
+},
+{
+"id":119,
+"name":"Scouting Garb",
+"cat":"Classic World Set",
+"items":[
+8174,
+39895,
+53402,
+16713,
+52971,
+137031,
+52616,
+59012
+]
+},
+{
+"id":1128,
+"name":"Mageweave Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14042,
+14045,
+30763
+]
+},
+{
+"id":12512,
+"name":"Moonlit Burden of Unrelenting Justice",
+"cat":"",
+"items":[
+214232,
+214238,
+214233,
+214235,
+214236,
+214239,
+214234,
+214231,
+214237
+]
+},
+{
+"id":2896,
+"name":"Sin'dorei (Blood Elf) Heritage Armor",
+"cat":"",
+"items":[
+166348,
+166349,
+166356,
+166352,
+166353,
+166354,
+166355,
+166351,
+166357
+]
+},
+{
+"id":889,
+"name":"Defias Leather",
+"cat":"Classic Dungeon Set",
+"items":[
+10399,
+10403,
+10400,
+10402,
+10401
+]
+},
+{
+"id":1268,
+"name":"Mageweave Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+13869,
+77618,
+21888
+]
+},
+{
+"id":2782,
+"name":"Ren'dorei (Void Elf) Heritage Armor",
+"cat":"",
+"items":[
+156690,
+156691,
+156692,
+156694,
+156695,
+156696,
+156697,
+156693,
+158917,
+157758
+]
+},
+{
+"id":8,
+"name":"Aboriginal Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+3310,
+4687,
+3309,
+3307,
+69585,
+3308
+]
+},
+{
+"id":12341,
+"name":"Darkmoon Harlequin's Set",
+"cat":"",
+"items":[
+190488,
+190489,
+190490,
+190492,
+190493,
+190494,
+190491
+]
+},
+{
+"id":278,
+"name":"Blood Knight Mail",
+"cat":"Classic World Set",
+"items":[
+6592,
+6594,
+6596,
+6590,
+6591,
+6595
+]
+},
+{
+"id":12023,
+"name":"Sanctum of Domination Mythic Plate Set",
+"cat":"",
+"items":[
+186315,
+186314,
+186347,
+186352,
+186313,
+186318,
+186316,
+186311
+]
+},
+{
+"id":908,
+"name":"Chain of the Scarlet Crusade",
+"cat":"Classic Dungeon Set",
+"items":[
+10328,
+10329,
+10330,
+10332,
+10333,
+10331
+]
+},
+{
+"id":12478,
+"name":"Hallowfall Plate Armor",
+"cat":"",
+"items":[
+223461,
+223290,
+223296,
+223467,
+223465,
+223301,
+223311,
+223464
+]
+},
+{
+"id":319,
+"name":"Jade Plate",
+"cat":"Classic World Set",
+"items":[
+14915,
+14918,
+14920,
+11872,
+30352,
+14917
+]
+},
+{
+"id":131,
+"name":"Devilsaur Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15353,
+15357,
+9406,
+15349,
+15358,
+15350,
+15351,
+6467
+]
+},
+{
+"id":322,
+"name":"Revenant Plate",
+"cat":"Classic World Set",
+"items":[
+32401,
+32404,
+32402,
+32403,
+31163
+]
+},
+{
+"id":262,
+"name":"Ornate Mail",
+"cat":"Classic World Set",
+"items":[
+10118,
+10122,
+10124,
+10119,
+10126,
+10121
+]
+},
+{
+"id":245,
+"name":"Brigade Mail",
+"cat":"Classic World Set",
+"items":[
+19875,
+9934,
+9928,
+9931,
+9933,
+9926,
+9927,
+9930
+]
+},
+{
+"id":308,
+"name":"Jade Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+11678,
+14898,
+25929,
+231475,
+13400,
+14897
+]
+},
+{
+"id":327,
+"name":"Glorious Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+31686,
+14856,
+14859,
+14857,
+20687,
+14855
+]
+},
+{
+"id":1790,
+"name":"Kor'kron Dark Shaman Armor",
+"cat":"Tier 16 Raid Set",
+"items":[
+105747,
+105743,
+105741,
+105746,
+105742,
+105748,
+105744
+]
+},
+{
+"id":335,
+"name":"Exalted Plate",
+"cat":"Classic World Set",
+"items":[
+14981,
+14975,
+31690,
+14980,
+31488,
+14983,
+31180
+]
+},
+{
+"id":903,
+"name":"Black Dragon Mail",
+"cat":"Classic World Set",
+"items":[
+15051,
+15050,
+15052,
+16984
+]
+},
+{
+"id":240,
+"name":"Chief Brigadier Mail",
+"cat":"Classic World Set",
+"items":[
+6411,
+4727,
+4079,
+6412,
+6413,
+1988
+]
+},
+{
+"id":1270,
+"name":"Imbued Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+12618,
+20639,
+31232,
+22205
+]
+},
+{
+"id":1183,
+"name":"Conqueror's Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+7937,
+20683,
+13067,
+7926,
+7936,
+7927
+]
+},
+{
+"id":320,
+"name":"Overlord's Plate",
+"cat":"Classic World Set",
+"items":[
+10207,
+10209,
+10203,
+151452,
+10740,
+231448,
+10202,
+23078
+]
+},
+{
+"id":1801,
+"name":"Orgrimmar Set",
+"cat":"Garrison Set",
+"items":[
+118366,
+118367,
+118369,
+118370,
+118371,
+118368
+]
+},
+{
+"id":353,
+"name":"Warlord's Plate",
+"cat":"Classic World Set",
+"items":[
+25024,
+25022,
+25027,
+25023,
+25029,
+25025
+]
+},
+{
+"id":152,
+"name":"Serpentskin Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+8119,
+7535,
+19889,
+19906,
+224759,
+8121
+]
+},
+{
+"id":171,
+"name":"Haal'eshi Garb",
+"cat":"Classic World Set",
+"items":[
+20628,
+24707,
+1436,
+24708
+]
+},
+{
+"id":1267,
+"name":"Mageweave Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+28052,
+77628
+]
+},
+{
+"id":576,
+"name":"Judgement Armor",
+"cat":"Tier 2 Raid Set",
+"items":[
+16955,
+16953,
+16958,
+16952,
+16954,
+16957,
+16951,
+16956
+]
+},
+{
+"id":1169,
+"name":"Green Iron Set",
+"cat":"Classic World Set",
+"items":[
+30295,
+3844,
+7494,
+20701,
+3484,
+3835,
+25716
+]
+},
+{
+"id":238,
+"name":"Knight's Mail",
+"cat":"Classic World Set",
+"items":[
+6731,
+7462,
+9625,
+7458,
+7461,
+7457
+]
+},
+{
+"id":620,
+"name":"Bloodfang Armor",
+"cat":"Tier 2 Raid Set",
+"items":[
+16908,
+16832,
+16905,
+16910,
+16909,
+16906,
+16911,
+16907
+]
+},
+{
+"id":2781,
+"name":"Shal'dorei (Nightborne) Heritage Armor",
+"cat":"",
+"items":[
+156675,
+156676,
+156677,
+156679,
+156680,
+156681,
+156685,
+156678
+]
+},
+{
+"id":109,
+"name":"Grizzly Garb",
+"cat":"Classic World Set",
+"items":[
+15304,
+15303
+]
+},
+{
+"id":397,
+"name":"Bloodfang Armor (Recolor)",
+"cat":"Tier 2 Raid Set",
+"items":[
+28206,
+27831,
+27787,
+28124,
+27514,
+27867,
+27765,
+28396
+]
+},
+{
+"id":349,
+"name":"Conqueror's Plate",
+"cat":"Classic World Set",
+"items":[]
+},
+{
+"id":266,
+"name":"Radiant Set (Recolor)",
+"cat":"Classic World Set",
+"items":[
+231421,
+8306,
+8309,
+8307,
+8302,
+8305
+]
+},
+{
+"id":12681,
+"name":"Celestial Observer's Set",
+"cat":"",
+"items":[
+184831,
+184829,
+184830,
+184833,
+184836,
+184832,
+184834,
+184835,
+184837
+]
+},
+{
+"id":12801,
+"name":"Raiment of Amirdrassil Night Elf Heritage Armor",
+"cat":"",
+"items":[
+209595,
+209593,
+209598,
+209592,
+209594,
+209597,
+209591,
+209596
+]
+},
+{
+"id":114,
+"name":"Feral Garb",
+"cat":"Classic World Set",
+"items":[
+13110,
+15308,
+137069,
+15305,
+15306,
+15310
+]
+},
+{
+"id":1325,
+"name":"Deathbone Guardian (Recolor)",
+"cat":"Classic Dungeon Set",
+"items":[
+231488,
+14620,
+22651,
+14621,
+21184,
+14622
+]
+},
+{
+"id":11,
+"name":"Aboriginal Regalia",
+"cat":"Classic World Set",
+"items":[
+14121,
+14113,
+14119,
+14114,
+14117
+]
+},
+{
+"id":14,
+"name":"Buccaneer's Regalia",
+"cat":"Classic World Set",
+"items":[
+14175,
+14173,
+14171,
+10629,
+14166
+]
+},
+{
+"id":2952,
+"name":"Ancestral Chieftain (Tauren) Heritage Armor",
+"cat":"",
+"items":[
+168291,
+168294,
+168298,
+168296,
+168293,
+168292,
+168295,
+168297
+]
+},
+{
+"id":12661,
+"name":"Moonlit Burden of Unrelenting Justice",
+"cat":"",
+"items":[
+214232,
+214238,
+214233,
+214235,
+214236,
+214239,
+214234,
+214231,
+214237
+]
+},
+{
+"id":345,
+"name":"Bloodfist Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+12628,
+24982,
+24987,
+24983,
+24989,
+24985
+]
+},
+{
+"id":890,
+"name":"Embrace of the Viper",
+"cat":"Classic Dungeon Set",
+"items":[
+6473,
+10412,
+10410,
+10411,
+10413
+]
+},
+{
+"id":11830,
+"name":"Imperial Plate",
+"cat":"Classic World Set",
+"items":[
+12427,
+12428,
+12422,
+12424,
+12429,
+12426,
+12425
+]
+},
+{
+"id":214,
+"name":"War Paint Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+144361,
+14614,
+15493,
+15489,
+15495,
+15491
+]
+},
+{
+"id":602,
+"name":"Avatar Raiment",
+"cat":"Tier 5 Raid Set",
+"items":[
+30152,
+30154,
+30159,
+28799,
+30153,
+30035,
+132436,
+30151
+]
+},
+{
+"id":2897,
+"name":"Bronzebeard (Dwarf) Heritage Armor",
+"cat":"",
+"items":[
+165931,
+165932,
+165933,
+165935,
+165936,
+165937,
+165938,
+165934
+]
+},
+{
+"id":234,
+"name":"Combat Mail",
+"cat":"Classic World Set",
+"items":[
+4074,
+4717,
+224754,
+4076,
+6403,
+29806
+]
+},
+{
+"id":324,
+"name":"Glorious Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14924,
+14927,
+14928,
+12021,
+14923,
+29812
+]
+},
+{
+"id":256,
+"name":"Protector Mail",
+"cat":"Classic World Set",
+"items":[
+30255,
+14793,
+14796,
+14794,
+14788,
+14792
+]
+},
+{
+"id":105,
+"name":"Feral Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+1211,
+4909
+]
+},
+{
+"id":259,
+"name":"Mercurial Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+11726,
+31440,
+11728,
+11731,
+8264,
+11730
+]
+},
+{
+"id":1151,
+"name":"Nightscape Garb",
+"cat":"Classic World Set",
+"items":[
+94046,
+94048,
+31157,
+29526,
+27650,
+94049,
+18375,
+20259
+]
+},
+{
+"id":1170,
+"name":"Radiant Set",
+"cat":"Classic World Set",
+"items":[
+25820,
+28057,
+12416,
+12420,
+12419,
+12418
+]
+},
+{
+"id":145,
+"name":"Nocturnal Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15164,
+15191,
+15168,
+15162,
+15163,
+15166
+]
+},
+{
+"id":1172,
+"name":"Runed Copper Set",
+"cat":"Classic World Set",
+"items":[
+2857,
+3473,
+2854,
+3472
+]
+},
+{
+"id":1055,
+"name":"Dark Iron Plate",
+"cat":"Classic Resistance Set",
+"items":[
+19148,
+231440,
+30769,
+17013,
+20039,
+17014,
+19164
+]
+},
+{
+"id":162,
+"name":"Sentinel Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15433,
+16659,
+15431,
+13210,
+15425,
+15429
+]
+},
+{
+"id":23,
+"name":"Silver-thread Regalia",
+"cat":"Classic World Set",
+"items":[
+7110,
+4714,
+23070,
+4320,
+14629,
+21851
+]
+},
+{
+"id":137,
+"name":"Sentinel Garb",
+"cat":"Classic World Set",
+"items":[
+14591,
+4810,
+7439,
+7448,
+7440,
+7444,
+18710,
+18744
+]
+},
+{
+"id":579,
+"name":"Justicar Armor",
+"cat":"Tier 4 Raid Set",
+"items":[
+29073,
+29064,
+29071,
+28733,
+29074,
+28569,
+28512,
+29072
+]
+},
+{
+"id":558,
+"name":"Tirisfal Regalia",
+"cat":"Tier 5 Raid Set",
+"items":[
+30206,
+30210,
+30196,
+30038,
+30207,
+29918
+]
+},
+{
+"id":1667,
+"name":"Insignia Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+20689,
+31443,
+20667,
+20665,
+20658,
+20681,
+20661
+]
+},
+{
+"id":263,
+"name":"Merciless Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+17711
+]
+},
+{
+"id":12706,
+"name":"Renowned Explorer's Set",
+"cat":"",
+"items":[
+171324,
+171331,
+171329,
+171326,
+171325,
+171330,
+171332
+]
+},
+{
+"id":1797,
+"name":"Warsong Armor",
+"cat":"Garrison Set",
+"items":[
+113817,
+113819,
+113815,
+113813,
+113818,
+113814,
+113820,
+113816
+]
+},
+{
+"id":260,
+"name":"Merciless Mail",
+"cat":"Classic World Set",
+"items":[
+25820,
+15656,
+15650,
+15654,
+15655,
+15694,
+15649,
+15653
+]
+},
+{
+"id":270,
+"name":"Ornate Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+10266,
+10269,
+10273,
+10270,
+10265,
+10268
+]
+},
+{
+"id":2868,
+"name":"Razorfin Island Set (Paladin Tier 12 Recolor)",
+"cat":"",
+"items":[
+164438,
+164440,
+164435,
+164437,
+164439,
+164441,
+164442,
+164436
+]
+},
+{
+"id":219,
+"name":"War Paint Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15514,
+15510,
+15511,
+15506,
+15507,
+15509
+]
+},
+{
+"id":223,
+"name":"War Paint Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15523,
+15518,
+15515,
+15521,
+15516,
+28170,
+15520
+]
+},
+{
+"id":673,
+"name":"Conqueror's Deathbringer Garb (25 Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+46140,
+46136,
+46137,
+45831,
+46139,
+46135
+]
+},
+{
+"id":714,
+"name":"Gladiator's Chain Armor",
+"cat":"Arena Season 1 Set",
+"items":[
+28331,
+28333,
+28334,
+28450,
+28332,
+28449,
+28335
+]
+},
+{
+"id":311,
+"name":"Chromite Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+9971,
+9966,
+9968,
+151445,
+9973,
+9972,
+9967
+]
+},
+{
+"id":12011,
+"name":"Sanctum of Domination Mythic Leather Set",
+"cat":"",
+"items":[
+186292,
+186298,
+186296,
+186294,
+186331,
+186299,
+186362,
+186333,
+186374
+]
+},
+{
+"id":628,
+"name":"Valorous Terrorblade Battlegear (10 Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+45398,
+45400,
+45396,
+45399,
+45397
+]
+},
+{
+"id":2917,
+"name":"Darkshore Warfront Horde Leather (Elaborate)",
+"cat":"",
+"items":[
+166688,
+165477,
+165472,
+166689,
+165473,
+165479,
+165474
+]
+},
+{
+"id":16,
+"name":"Shimmering Regalia",
+"cat":"Classic World Set",
+"items":[
+6567,
+6570,
+6568,
+9454,
+6563,
+6565
+]
+},
+{
+"id":12685,
+"name":"Darkspear Troll Heritage Armor",
+"cat":"",
+"items":[
+211434,
+211442,
+211438,
+211441,
+211433,
+211437,
+211440,
+211436,
+211439
+]
+},
+{
+"id":2383,
+"name":"Diabolic Raiment",
+"cat":"Tier 20 Raid Set",
+"items":[
+147183,
+147186,
+147185,
+147184,
+146986,
+147000,
+147182,
+147181
+]
+},
+{
+"id":662,
+"name":"The Five Thunders",
+"cat":"Dungeon Set 2",
+"items":[
+22097,
+44102,
+22102,
+22098,
+22100,
+22096,
+22095,
+22099
+]
+},
+{
+"id":2204,
+"name":"Vestment of Second Sight (Mythic Lookalike)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138378,
+138380,
+138376,
+140919,
+138379,
+139200,
+139209,
+138377,
+138375
+]
+},
+{
+"id":921,
+"name":"Deathbone Guardian",
+"cat":"Classic Dungeon Set",
+"items":[
+14624,
+14620,
+14623,
+14621,
+14622
+]
+},
+{
+"id":247,
+"name":"Blackforge Mail",
+"cat":"Classic World Set",
+"items":[
+19373,
+4082,
+151422,
+27652,
+18694,
+6426,
+4083
+]
+},
+{
+"id":104,
+"name":"Fine Leather Armor (Recolor)",
+"cat":"Classic World Set",
+"items":[
+61942,
+2961,
+2962
+]
+},
+{
+"id":222,
+"name":"Marshcreeper Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+9817,
+1275,
+9814,
+1943,
+9810,
+9811,
+9813
+]
+},
+{
+"id":253,
+"name":"Merciless Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15634,
+15638,
+15631,
+15636,
+15637,
+15630,
+15629,
+15635
+]
+},
+{
+"id":2255,
+"name":"Battleplate of the Highlord",
+"cat":"Tier 19 Raid Set",
+"items":[
+138356,
+138362,
+138350,
+138359,
+140904,
+140878,
+138353,
+138369
+]
+},
+{
+"id":1530,
+"name":"Holy Warrior Plate",
+"cat":"Challenge Mode Dungeon Set",
+"items":[
+90100,
+90102,
+90098,
+90096,
+90101,
+90097,
+90103,
+90099
+]
+},
+{
+"id":2457,
+"name":"Radiant Lightbringer Armor (Mythic Recolor)",
+"cat":"Tier 20 Raid Set",
+"items":[
+147160,
+147162,
+147157,
+147071,
+147161,
+147060,
+147074,
+147159,
+147158
+]
+},
+{
+"id":12663,
+"name":"Twilight Witch's Attire",
+"cat":"",
+"items":[
+212214,
+212216,
+212211,
+212217,
+212215,
+212212,
+212213
+]
+},
+{
+"id":2431,
+"name":"Wildstalker Armor",
+"cat":"Tier 20 Raid Set",
+"items":[
+147142,
+147144,
+147139,
+147055,
+147143,
+147046,
+147747,
+147141,
+147140
+]
+},
+{
+"id":379,
+"name":"Beaststalker Armor (Recolor)",
+"cat":"Dungeon Set 1",
+"items":[
+24366,
+24465,
+24360,
+24022,
+25941,
+24451,
+24090
+]
+},
+{
+"id":1798,
+"name":"Blackrock Plate",
+"cat":"Garrison Set",
+"items":[
+113811
+]
+},
+{
+"id":595,
+"name":"Lightforge Armor",
+"cat":"Dungeon Set 1",
+"items":[
+93894,
+127010,
+16723,
+127011,
+16725,
+16724
+]
+},
+{
+"id":573,
+"name":"Magister's Regalia",
+"cat":"Dungeon Set 1",
+"items":[
+16686,
+16689,
+16688,
+16685,
+16930,
+16682,
+16683,
+16684
+]
+},
+{
+"id":1126,
+"name":"Buccaneer's Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+7048,
+4324,
+7046
+]
+},
+{
+"id":220,
+"name":"Burnished Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+6580,
+172103,
+6578,
+6573,
+6574,
+6577
+]
+},
+{
+"id":1076,
+"name":"Discovery Armor (Recolor)",
+"cat":"Azeroth Questing Set",
+"items":[
+63213,
+65344,
+65312,
+56856,
+65310,
+63000,
+63224
+]
+},
+{
+"id":116,
+"name":"Gypsy Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14566,
+14562,
+30285,
+14565,
+14560,
+30384,
+14564
+]
+},
+{
+"id":265,
+"name":"Magnificent Mail",
+"cat":"Classic World Set",
+"items":[
+15669,
+15673,
+15676,
+15674,
+29785,
+15672
+]
+},
+{
+"id":269,
+"name":"Mercurial Mail",
+"cat":"Classic World Set",
+"items":[
+25820,
+14806,
+31127,
+10154,
+231402,
+10846,
+231397,
+10161
+]
+},
+{
+"id":246,
+"name":"Sparkleshell Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15601,
+15606,
+15607,
+15599,
+15600,
+15605
+]
+},
+{
+"id":12310,
+"name":"Aberrus, the Shadowed Crucible Normal Death Knight Set",
+"cat":"",
+"items":[
+202461,
+202459,
+202464,
+202458,
+202460,
+202576,
+202457,
+202462,
+202456
+]
+},
+{
+"id":685,
+"name":"Battlegear of Might",
+"cat":"Tier 1 Raid Set",
+"items":[
+69887,
+93893,
+93892,
+16864,
+69888,
+16862,
+16861,
+16863
+]
+},
+{
+"id":11927,
+"name":"Castle Nathria Raid Mythic Leather Set",
+"cat":"",
+"items":[
+182980,
+183029,
+182989,
+183005,
+189621,
+189614,
+183007
+]
+},
+{
+"id":2779,
+"name":"Highmountain Tauren Heritage Armor",
+"cat":"",
+"items":[
+156668,
+156669,
+156670,
+156672,
+156673,
+156674,
+156684,
+156671
+]
+},
+{
+"id":12851,
+"name":"Plunderlord's Stormridden Set",
+"cat":"",
+"items":[
+232430,
+232587,
+232589,
+232591,
+232592,
+232593,
+232590,
+232584,
+232588
+]
+},
+{
+"id":12019,
+"name":"Sanctum of Domination Mythic Mail Set",
+"cat":"",
+"items":[
+186304,
+186342,
+186303,
+186306,
+186365,
+186345
+]
+},
+{
+"id":12557,
+"name":"Shaman Tier 2 Eternal Armor Set",
+"cat":"",
+"items":[
+225040,
+225042,
+225037,
+225043,
+225041,
+225038,
+225045,
+225039,
+225044
+]
+},
+{
+"id":2933,
+"name":"Darkshore Warfront Horde Plate (Elaborate)",
+"cat":"",
+"items":[
+166696,
+165494,
+166574,
+165495,
+165493,
+166697,
+165496,
+165490
+]
+},
+{
+"id":283,
+"name":"Burnished Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[]
+},
+{
+"id":275,
+"name":"Combat Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+59177,
+66004,
+9445
+]
+},
+{
+"id":268,
+"name":"Magnificent Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15680,
+15683,
+15685,
+15678,
+15679,
+15682
+]
+},
+{
+"id":129,
+"name":"Scouting Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+4048,
+5404,
+151075,
+7406,
+66022,
+55002,
+62335,
+52920
+]
+},
+{
+"id":239,
+"name":"Sparkleshell Mail",
+"cat":"Classic World Set",
+"items":[
+15578,
+15575,
+15582,
+15576,
+15577,
+15581
+]
+},
+{
+"id":217,
+"name":"War Paint Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15500,
+15619,
+15503,
+15498,
+15499,
+15502
+]
+},
+{
+"id":12510,
+"name":"Bones of the Bloodhunter",
+"cat":"",
+"items":[
+190789,
+190795,
+190798,
+190792,
+190791,
+190793,
+190790,
+190794
+]
+},
+{
+"id":499,
+"name":"Conqueror's Darkruned Plate (25 Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+46122,
+46111,
+46121,
+45501,
+46113
+]
+},
+{
+"id":12698,
+"name":"Excavator's Set",
+"cat":"",
+"items":[
+212692,
+212638,
+212640,
+212641,
+212642,
+212639,
+212793
+]
+},
+{
+"id":581,
+"name":"Lightbringer Battlegear",
+"cat":"Tier 6 Raid Set",
+"items":[
+30987,
+30996,
+30990,
+30897,
+30993,
+32243,
+137105,
+30982
+]
+},
+{
+"id":2455,
+"name":"Radiant Lightbringer Armor",
+"cat":"Tier 20 Raid Set",
+"items":[
+147160,
+147162,
+147157,
+147071,
+147161,
+147060,
+147074,
+147159,
+147158
+]
+},
+{
+"id":12699,
+"name":"Historian's Set",
+"cat":"",
+"items":[
+208452,
+212633,
+212635,
+212636,
+212637,
+212634,
+212794
+]
+},
+{
+"id":2791,
+"name":"Kul Tiras Dungeon Leather (Recolor)",
+"cat":"",
+"items":[
+159310,
+159299,
+159314,
+159345,
+159320,
+159340,
+159321,
+155884
+]
+},
+{
+"id":1227,
+"name":"Cataclysmic Gladiator's Scaled Armor (Elite Recolor)",
+"cat":"Arena Season 11 Set",
+"items":[
+73699,
+73697,
+73701,
+73698,
+73703,
+73700
+]
+},
+{
+"id":531,
+"name":"Giantstalker Armor",
+"cat":"Tier 1 Raid Set",
+"items":[
+16846,
+16848,
+16845,
+16851,
+16847,
+16849,
+16850,
+16852
+]
+},
+{
+"id":12553,
+"name":"Monk Tier 2 Eternal Armor Set",
+"cat":"",
+"items":[
+225074,
+225069,
+225075,
+225073,
+225070,
+225077,
+225071,
+225076
+]
+},
+{
+"id":647,
+"name":"Skyshatter Regalia",
+"cat":"Tier 6 Raid Set",
+"items":[
+31015,
+31023,
+31017,
+32258,
+30869,
+31008
+]
+},
+{
+"id":177,
+"name":"Daggerfen Garb",
+"cat":"Classic World Set",
+"items":[
+24755,
+2300,
+4242,
+151421,
+24756,
+24752
+]
+},
+{
+"id":1190,
+"name":"Fel Skin (Recolor)",
+"cat":"Classic World Set",
+"items":[
+25565,
+25559,
+30257,
+25515,
+25486,
+25578
+]
+},
+{
+"id":140,
+"name":"Nocturnal Garb",
+"cat":"Classic World Set",
+"items":[
+15471,
+6319,
+15157,
+7754,
+3230,
+10777
+]
+},
+{
+"id":138,
+"name":"Nocturnal Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+17005,
+13252,
+15456,
+16977,
+15360,
+29327
+]
+},
+{
+"id":1541,
+"name":"Zandalari Freethinker's Plate",
+"cat":"Troll Dungeon Set",
+"items":[
+21453,
+19825,
+19826,
+23668,
+20265,
+19827,
+20264
+]
+},
+{
+"id":12122,
+"name":"Bloodsail Buccaneers Uniform",
+"cat":"",
+"items":[
+151428,
+18346,
+10629
+]
+},
+{
+"id":12141,
+"name":"Calico Vestments",
+"cat":"",
+"items":[
+26004,
+26012,
+20894,
+1495,
+23091,
+1498
+]
+},
+{
+"id":580,
+"name":"Crystalforge Armor",
+"cat":"Tier 5 Raid Set",
+"items":[
+30125,
+30138,
+30129,
+30034,
+30132,
+30027,
+30130
+]
+},
+{
+"id":11993,
+"name":"Garb of the Twilight Grove",
+"cat":"",
+"items":[
+184951,
+184953,
+184948,
+184952,
+184949,
+184955,
+184950,
+184956
+]
+},
+{
+"id":2726,
+"name":"Light's Vanguard Battleplate (Mythic Recolor)",
+"cat":"Tier 21 Raid Set",
+"items":[
+152153,
+152148,
+152020,
+152152,
+152011,
+152150,
+152149
+]
+},
+{
+"id":455,
+"name":"Terrorblade Battlegear (Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+45893,
+45677,
+45940,
+45555,
+45324,
+45564,
+45312
+]
+},
+{
+"id":561,
+"name":"Valorous Frostfire Garb (25 Recolor)",
+"cat":"Tier 7 Raid Set",
+"items":[
+40416,
+40419,
+40418,
+39735,
+40417,
+40246,
+40198,
+40415
+]
+},
+{
+"id":2120,
+"name":"Battleplate of the Silver Hand",
+"cat":"Class Hall Set",
+"items":[
+139693,
+139695,
+139690,
+139696,
+139694,
+139691,
+139697,
+139692
+]
+},
+{
+"id":12803,
+"name":"Kaldorei Protector's Adornment Night Elf Heritage Armor",
+"cat":"",
+"items":[
+208876,
+208874,
+208824,
+208842,
+208882,
+208875,
+208877
+]
+},
+{
+"id":392,
+"name":"Lawbringer Armor (Recolor)",
+"cat":"Tier 1 Raid Set",
+"items":[
+27505,
+27844,
+28337,
+27755,
+27893,
+27884,
+27447,
+27798
+]
+},
+{
+"id":1263,
+"name":"Saronite War Battleplate",
+"cat":"WotLK Questing Set",
+"items":[
+39267,
+37241,
+43994,
+37668,
+44183
+]
+},
+{
+"id":316,
+"name":"Exalted Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+224734,
+14904,
+151459,
+151416,
+14911,
+14910,
+14905
+]
+},
+{
+"id":274,
+"name":"Felstone Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+4080,
+24836,
+224744,
+24835,
+24831,
+24837,
+21890
+]
+},
+{
+"id":139,
+"name":"Glyphed Garb",
+"cat":"Classic World Set",
+"items":[
+59112,
+65673,
+172104,
+231449,
+29497,
+13120,
+60939
+]
+},
+{
+"id":169,
+"name":"Serpentskin Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15442,
+15434,
+18298,
+15435,
+15436,
+15438
+]
+},
+{
+"id":2744,
+"name":"Zandalar Quest Cloth (Loa Speaker Recolor)",
+"cat":"",
+"items":[
+157873,
+157875,
+157898,
+157876,
+157874,
+157871,
+157877,
+157872
+]
+},
+{
+"id":12266,
+"name":"Aberrus, the Shadowed Crucible Raid Finder Priest Set",
+"cat":"",
+"items":[
+202542,
+202540,
+202545,
+202539,
+202544,
+204393,
+202543,
+202537
+]
+},
+{
+"id":12260,
+"name":"Crimson Gladiator's Death Knight Set - Dragonflight Season 1 PVP",
+"cat":"",
+"items":[
+201526,
+200410,
+201520,
+201532,
+201528,
+201523,
+201535,
+201524,
+201911
+]
+},
+{
+"id":12400,
+"name":"Evoker Destroyer's Scarred Words: Mythic Nerub-ar Palace",
+"cat":"",
+"items":[
+212029,
+212027,
+212032,
+225580,
+212028,
+225586,
+212025,
+212030,
+212024
+]
+},
+{
+"id":12911,
+"name":"Junkreaver's Apparel",
+"cat":"",
+"items":[
+235458,
+235461,
+235455,
+235462,
+235459,
+235456,
+235463,
+235457
+]
+},
+{
+"id":11976,
+"name":"Mechagnome Heritage Armor",
+"cat":"",
+"items":[
+173961,
+173963,
+173958,
+173964,
+173962,
+173972
+]
+},
+{
+"id":2692,
+"name":"Regalia of the Dashing Scoundrel",
+"cat":"Tier 21 Raid Set",
+"items":[
+152163,
+152165,
+152160,
+152164,
+152359,
+152414,
+152162,
+152161
+]
+},
+{
+"id":600,
+"name":"Vestments of Faith",
+"cat":"Tier 3 Raid Set",
+"items":[
+22514,
+22515,
+22512,
+22518,
+22513,
+22516,
+22519,
+22517
+]
+},
+{
+"id":12767,
+"name":"Vision of the Greatwolf Outcast: Amirdrassil Normal Difficulty",
+"cat":"",
+"items":[
+207209,
+207207,
+207212,
+207144,
+207208,
+207139,
+207205,
+207210,
+207204
+]
+},
+{
+"id":11977,
+"name":"Vulpera Heritage Set",
+"cat":"",
+"items":[
+173968,
+173971,
+173966,
+173970,
+173969,
+173967
+]
+},
+{
+"id":2922,
+"name":"Darkshore Warfront Alliance Mail",
+"cat":"",
+"items":[
+166566,
+165453,
+165448,
+165454,
+165452,
+165449,
+165455,
+165450
+]
+},
+{
+"id":347,
+"name":"Bloodfist Plate",
+"cat":"Classic World Set",
+"items":[
+25005
+]
+},
+{
+"id":1079,
+"name":"Discovery Armor (Recolor)",
+"cat":"Azeroth Questing Set",
+"items":[
+63152,
+63653,
+63161,
+62993,
+56868
+]
+},
+{
+"id":1155,
+"name":"Fel Skin (Recolor)",
+"cat":"Classic World Set",
+"items":[
+25676,
+25675,
+25673
+]
+},
+{
+"id":1940,
+"name":"Shardback Battleplate (Recolor)",
+"cat":"Warlords Questing Set",
+"items":[
+112520,
+106395,
+106390,
+112533,
+106394,
+106396,
+112517
+]
+},
+{
+"id":399,
+"name":"Bloodfang Armor (Recolor)",
+"cat":"Tier 2 Raid Set",
+"items":[
+28732,
+28755,
+30101,
+28591,
+28545,
+30062
+]
+},
+{
+"id":532,
+"name":"Dragonstalker Armor",
+"cat":"Tier 2 Raid Set",
+"items":[
+16939,
+16937,
+16942,
+16936,
+16938,
+16941,
+16935,
+16940
+]
+},
+{
+"id":1471,
+"name":"Eternal Dynasty Regalia",
+"cat":"Mogu'shan Vaults Raid Set",
+"items":[
+101802,
+101808,
+101806,
+101801,
+101804,
+101807,
+101810,
+101803
+]
+},
+{
+"id":11981,
+"name":"Frontline Necromancer's Vestments",
+"cat":"",
+"items":[
+185041,
+185043,
+185038,
+185042,
+185039,
+185045,
+185040,
+185046
+]
+},
+{
+"id":691,
+"name":"Onslaught Armor",
+"cat":"Tier 6 Raid Set",
+"items":[
+30972,
+30979,
+30975,
+30915,
+30977,
+32345,
+32232,
+30969
+]
+},
+{
+"id":12708,
+"name":"Risen Nightmare's Gravemantle: Amirdrassil LFR Difficulty",
+"cat":"",
+"items":[
+207200,
+207198,
+207203,
+207149,
+207199,
+207156,
+207196,
+207201,
+207195
+]
+},
+{
+"id":12070,
+"name":"Sepulcher of the First Ones Normal Warrior Tier",
+"cat":"",
+"items":[
+188942,
+188941,
+188938,
+190475,
+188940,
+188939,
+189777,
+188937,
+188945
+]
+},
+{
+"id":596,
+"name":"Soulforge Armor",
+"cat":"Dungeon Set 2",
+"items":[
+22091,
+22093,
+22089,
+22086,
+22092,
+22087,
+22088,
+22090
+]
+},
+{
+"id":2846,
+"name":"Uldir Raid Plate (Heroic Recolor)",
+"cat":"",
+"items":[
+160634,
+160641,
+160636,
+160638,
+160718,
+160733,
+160637,
+161077
+]
+},
+{
+"id":2393,
+"name":"Vestments of Blind Absolution (Mythic Recolor)",
+"cat":"Tier 20 Raid Set",
+"items":[
+147165,
+147168,
+147167,
+147423,
+146987,
+147001,
+147164,
+147163
+]
+},
+{
+"id":2163,
+"name":"Vindictive Gladiator's Ringmail Armor (Horde Recolor)",
+"cat":"Legion Season 1",
+"items":[
+142740,
+142742,
+142737,
+142741,
+142738,
+142744,
+142739,
+138372
+]
+},
+{
+"id":2864,
+"name":"Firekin Druid of the Flame Island Set",
+"cat":"",
+"items":[
+164559,
+164561,
+164560,
+164562,
+164557,
+164556,
+164555,
+164558
+]
+},
+{
+"id":336,
+"name":"Imbued Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+10384,
+10387,
+23523,
+23525,
+10391,
+12631
+]
+},
+{
+"id":261,
+"name":"Ironhide Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14798,
+14803,
+151411,
+14799,
+14807,
+14802
+]
+},
+{
+"id":254,
+"name":"Mercurial Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+9663,
+8129,
+14522,
+8130,
+18458,
+9435
+]
+},
+{
+"id":258,
+"name":"Mercurial Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14536,
+18721,
+29933,
+10192,
+10191,
+13344
+]
+},
+{
+"id":12136,
+"name":"Flax Regalia",
+"cat":"",
+"items":[
+3270,
+55005,
+3274,
+53354,
+53361
+]
+},
+{
+"id":12315,
+"name":"Aberrus, the Shadowed Crucible Heroic Warrior Set",
+"cat":"",
+"items":[
+202443,
+202441,
+202446,
+202445,
+204390,
+202444,
+202438
+]
+},
+{
+"id":1897,
+"name":"Blackhand’s Battlegear (Mythic Recolor)",
+"cat":"Tier 17 Raid Set",
+"items":[
+115584,
+115581,
+115582,
+113659,
+115580,
+119341,
+115583
+]
+},
+{
+"id":12618,
+"name":"Bones of the Bloodhunter Set",
+"cat":"",
+"items":[
+190789,
+190795,
+190798,
+190792,
+190791,
+190793,
+190790,
+190794
+]
+},
+{
+"id":509,
+"name":"Cenarion Raiment",
+"cat":"Tier 1 Raid Set",
+"items":[
+16834,
+16836,
+16833,
+16828,
+16835,
+16829,
+16830,
+16831
+]
+},
+{
+"id":556,
+"name":"Frostfire Regalia",
+"cat":"Tier 3 Raid Set",
+"items":[
+22498,
+22499,
+22496,
+22502,
+22497,
+22500,
+22503,
+22501
+]
+},
+{
+"id":854,
+"name":"Gladiator's Plate Armor",
+"cat":"Arena Season 1 Set",
+"items":[
+24545,
+24546,
+24544,
+28385,
+24547,
+28383,
+24549
+]
+},
+{
+"id":12001,
+"name":"Sinful Inquisitor's Vestments",
+"cat":"",
+"items":[
+185119,
+185121,
+185116,
+185122,
+185120,
+185117,
+185123,
+185118,
+185124
+]
+},
+{
+"id":851,
+"name":"Grand Marshal's Battlegear",
+"cat":"Level 70 PvP Rare Set",
+"items":[
+77656,
+77657,
+77654,
+77655,
+77653
+]
+},
+{
+"id":575,
+"name":"Lawbringer Armor",
+"cat":"Tier 1 Raid Set",
+"items":[
+16854,
+16856,
+16853,
+16858,
+16855,
+16859,
+16857,
+16860
+]
+},
+{
+"id":389,
+"name":"Nightslayer Armor (Recolor)",
+"cat":"Tier 1 Raid Set",
+"items":[
+32087,
+27995,
+27461,
+32769,
+27545,
+30939,
+27825
+]
+},
+{
+"id":2851,
+"name":"Warfronts Alliance Plate",
+"cat":"",
+"items":[
+163410,
+163661,
+161470,
+163422,
+161590,
+161589,
+163403,
+163414
+]
+},
+{
+"id":376,
+"name":"Wildheart Raiment (Recolor)",
+"cat":"Dungeon Set 1",
+"items":[
+27417
+]
+},
+{
+"id":1711,
+"name":"Windchanneller's Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+21862,
+21859,
+24251
+]
+},
+{
+"id":1363,
+"name":"Aurora Regalia",
+"cat":"Classic World Set",
+"items":[
+10574,
+4729,
+52927
+]
+},
+{
+"id":273,
+"name":"Burnished Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+24828,
+6666
+]
+},
+{
+"id":1539,
+"name":"Fine Leather Armor (Recolor)",
+"cat":"Classic World Set",
+"items":[
+5753,
+2087,
+15450,
+4788
+]
+},
+{
+"id":133,
+"name":"Insignia Garb",
+"cat":"Classic World Set",
+"items":[
+8207
+]
+},
+{
+"id":329,
+"name":"Revenant Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+10279,
+25715,
+22762,
+22764,
+20699,
+10276,
+25958,
+22763
+]
+},
+{
+"id":21,
+"name":"Sanguine Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+3752,
+6477,
+77902,
+14214,
+9433,
+10654
+]
+},
+{
+"id":34,
+"name":"Sanguine Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14216,
+14205,
+14224,
+14218,
+9448,
+14222
+]
+},
+{
+"id":11988,
+"name":"Battlefield Messenger's Vestments (Tunic)",
+"cat":"",
+"items":[
+184978,
+184975,
+184979,
+184976,
+184981,
+184977,
+184982
+]
+},
+{
+"id":1523,
+"name":"Betrayer Regalia",
+"cat":"Challenge Mode Dungeon Set",
+"items":[
+90142,
+90138,
+90140,
+90136,
+90143,
+90137,
+90139,
+90141
+]
+},
+{
+"id":12705,
+"name":"Darnassian Set",
+"cat":"",
+"items":[
+210415,
+210418,
+210424
+]
+},
+{
+"id":729,
+"name":"Field Marshal's Regalia",
+"cat":"Level 60 PvP Epic Set",
+"items":[
+77682,
+77679,
+77678,
+21336,
+77683,
+77681
+]
+},
+{
+"id":1649,
+"name":"Naxxramas Glacial Regalia",
+"cat":"Classic Resistance Set",
+"items":[
+206429,
+206428,
+43583,
+31683,
+22700,
+22655,
+22654,
+22658
+]
+},
+{
+"id":456,
+"name":"Scourgestalker Battlegear (Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+45711,
+45941,
+45895,
+46019,
+46346,
+45679
+]
+},
+{
+"id":12599,
+"name":"Sin'dorei Magister's Regalia",
+"cat":"",
+"items":[
+217792,
+217793,
+217794
+]
+},
+{
+"id":625,
+"name":"Slayer's Armor",
+"cat":"Tier 6 Raid Set",
+"items":[
+31027,
+31030,
+31028,
+31029,
+31026
+]
+},
+{
+"id":2205,
+"name":"Vestment of Second Sight (Raid Finder Lookalike)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138380,
+138376,
+140919,
+138379,
+139200,
+139209,
+138377,
+138375
+]
+},
+{
+"id":934,
+"name":"Battlegear of Valor",
+"cat":"Dungeon Set 1",
+"items":[
+61931,
+93890,
+93891,
+16736,
+62023,
+16734,
+16735,
+16737
+]
+},
+{
+"id":1324,
+"name":"Deathbone Guardian (Recolor)",
+"cat":"Classic Dungeon Set",
+"items":[
+29316,
+14624,
+18547,
+14623,
+21706,
+18722
+]
+},
+{
+"id":400,
+"name":"Stormrage Raiment (Recolor)",
+"cat":"Tier 2 Raid Set",
+"items":[
+28220,
+28255,
+27818,
+27783,
+31226,
+27914,
+27483,
+28214
+]
+},
+{
+"id":2869,
+"name":"Bloodwake Island Set",
+"cat":"",
+"items":[
+164534,
+164536,
+164531,
+164533,
+164535,
+164537,
+164538,
+164532
+]
+},
+{
+"id":1077,
+"name":"Discovery Armor (Recolor)",
+"cat":"Azeroth Questing Set",
+"items":[
+63618,
+56904,
+65303,
+63583,
+63220,
+10702,
+56884,
+62204
+]
+},
+{
+"id":331,
+"name":"Heroic Plate",
+"cat":"Classic World Set",
+"items":[
+31577,
+31578,
+15709,
+31580,
+31581,
+15860,
+31583
+]
+},
+{
+"id":10,
+"name":"Willow Regalia",
+"cat":"Classic World Set",
+"items":[
+6536,
+6539,
+6540,
+6537,
+59073,
+6541
+]
+},
+{
+"id":1889,
+"name":"Battlegear of Guiding Light (Normal Recolor)",
+"cat":"Tier 17 Raid Set",
+"items":[
+115568,
+115565,
+115566,
+119337,
+115569,
+113660,
+113871,
+115567
+]
+},
+{
+"id":1234,
+"name":"Cataclysmic Gladiator's Leather Armor",
+"cat":"Arena Season 11 Set",
+"items":[
+73525,
+73523,
+73527,
+73532,
+73524,
+73530,
+73526
+]
+},
+{
+"id":2208,
+"name":"Garb of the Astral Warden (Mythic Recolor)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138330,
+138336,
+138324,
+138333,
+140861,
+138219,
+138327,
+138366
+]
+},
+{
+"id":1531,
+"name":"Golden King Plate",
+"cat":"Challenge Mode Dungeon Set",
+"items":[
+90151,
+90153,
+90149,
+90147,
+90152,
+90148,
+90154,
+90150
+]
+},
+{
+"id":12807,
+"name":"Infinite Soldier's Raiment Mail Set",
+"cat":"",
+"items":[
+208521,
+207945,
+208516,
+208520,
+208524,
+207878,
+208519,
+208522,
+208517
+]
+},
+{
+"id":422,
+"name":"Kirin Tor Garb (Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+151787,
+46344,
+45865,
+45306,
+45894,
+45566,
+45291,
+132411
+]
+},
+{
+"id":2724,
+"name":"Light's Vanguard Battleplate",
+"cat":"Tier 21 Raid Set",
+"items":[
+152151,
+152153,
+152148,
+152020,
+152152,
+152011,
+149034,
+152150,
+152149
+]
+},
+{
+"id":2766,
+"name":"Mag'har Orc Heritage Armor (Warsong Recolor)",
+"cat":"",
+"items":[
+160992,
+160993,
+160994,
+161000,
+161001,
+161002,
+161003,
+160999
+]
+},
+{
+"id":793,
+"name":"Merciless Gladiator's Leather Armor",
+"cat":"Arena Season 2 Set",
+"items":[
+31999,
+32001,
+32002,
+33211,
+32000,
+32790,
+32814,
+31998
+]
+},
+{
+"id":12601,
+"name":"Plate of the Holy Avenger",
+"cat":"",
+"items":[
+217738,
+217739,
+217740
+]
+},
+{
+"id":12060,
+"name":"Sepulcher of the First Ones Mythic Paladin Tier",
+"cat":"",
+"items":[
+188933,
+188932,
+188929,
+190474,
+188931,
+189832,
+189805,
+188928,
+188936
+]
+},
+{
+"id":2214,
+"name":"Vestments of Enveloped Dissonance",
+"cat":"Tier 19 Raid Set",
+"items":[
+138331,
+138337,
+138325,
+139197,
+138334,
+141430,
+140857,
+138328,
+138367
+]
+},
+{
+"id":2925,
+"name":"Darkshore Warfront Horde Mail (Elaborate)",
+"cat":"",
+"items":[
+166562,
+166692,
+166575,
+165486,
+165484,
+165481,
+165487,
+166693
+]
+},
+{
+"id":12830,
+"name":"Drekirjar Warrior's Battlegear",
+"cat":"",
+"items":[
+163865,
+234936,
+234939,
+234937,
+234935,
+234932,
+234938,
+234933,
+234940
+]
+},
+{
+"id":1262,
+"name":"Acherus Knight's Battleplate",
+"cat":"WotLK Questing Set",
+"items":[
+34652,
+34655,
+34650,
+34651,
+34656,
+34648,
+34653,
+34649
+]
+},
+{
+"id":318,
+"name":"Alabaster Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14925,
+8281,
+25781,
+8277,
+8280,
+25561,
+18459,
+20650
+]
+},
+{
+"id":1545,
+"name":"Amani Plate (Recolor)",
+"cat":"Troll Dungeon Set",
+"items":[
+33810,
+33514,
+33215,
+132366,
+33501,
+33303,
+33513,
+33512
+]
+},
+{
+"id":1924,
+"name":"Anchorite Regalia",
+"cat":"Warlords Questing Set",
+"items":[
+107397,
+106162,
+112440,
+109074,
+106161,
+122240,
+107861
+]
+},
+{
+"id":67,
+"name":"Arcane Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+21855,
+14632,
+21853
+]
+},
+{
+"id":1167,
+"name":"Black Dragon Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+23490,
+23494,
+23491
+]
+},
+{
+"id":154,
+"name":"Cabalist Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14669,
+15786,
+15388,
+15394,
+28074,
+15387,
+231502
+]
+},
+{
+"id":252,
+"name":"Gryphon Mail",
+"cat":"Classic World Set",
+"items":[
+18421,
+15628,
+15622,
+15619,
+15627,
+15626,
+9388,
+15625
+]
+},
+{
+"id":12925,
+"name":"Mysterious Cloth Set",
+"cat":"",
+"items":[
+226095,
+226097,
+226092,
+226098,
+226096,
+226093,
+226099,
+226094
+]
+},
+{
+"id":1185,
+"name":"Revenant Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+12610,
+30296,
+12614,
+43588
+]
+},
+{
+"id":2836,
+"name":"Zandalar Quest Plate (Nazmani Recolor)",
+"cat":"",
+"items":[
+157897,
+157900,
+157894,
+161037,
+161043,
+161040,
+161036,
+161042
+]
+},
+{
+"id":622,
+"name":"Bonescythe Armor",
+"cat":"Tier 3 Raid Set",
+"items":[
+22478,
+22479,
+22476,
+22482,
+22477,
+22480,
+22483,
+22481
+]
+},
+{
+"id":1197,
+"name":"Colossal Dragonplate Battlegear",
+"cat":"Tier 13 Raid Set",
+"items":[
+76990,
+76987,
+76984,
+77186,
+76991,
+77171,
+77318,
+76985
+]
+},
+{
+"id":406,
+"name":"Corruptor Raiment (Recolor)",
+"cat":"Tier 5 Raid Set",
+"items":[
+30079,
+30056,
+30064,
+30050
+]
+},
+{
+"id":690,
+"name":"Destroyer Armor",
+"cat":"Tier 5 Raid Set",
+"items":[
+30120,
+30122,
+30118,
+34941,
+30121,
+32267,
+30057,
+30119
+]
+},
+{
+"id":663,
+"name":"Felheart Raiment",
+"cat":"Tier 1 Raid Set",
+"items":[
+16808,
+16807,
+16809,
+16806,
+16810,
+16803,
+16804,
+16805
+]
+},
+{
+"id":2995,
+"name":"G.E.A.R. Commander (Gnome) Heritage Armor",
+"cat":"",
+"items":[
+168282,
+168283,
+168284,
+168286,
+168287,
+168288,
+168289,
+168285
+]
+},
+{
+"id":2778,
+"name":"Mag'har Orc Heritage Armor (Blackrock Recolor)",
+"cat":"",
+"items":[
+161050,
+161051,
+161052,
+161055,
+161056,
+161057,
+161058,
+161054
+]
+},
+{
+"id":1193,
+"name":"Naxxramas Icebane Plate",
+"cat":"Classic Resistance Set",
+"items":[
+206444,
+206443,
+22669,
+31455,
+22699,
+22671,
+22670
+]
+},
+{
+"id":2240,
+"name":"Regalia of Bound Elements (Mythic Recolor)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138343,
+138348,
+138346,
+138345,
+139219,
+139222,
+138341,
+138372
+]
+},
+{
+"id":2694,
+"name":"Regalia of the Dashing Scoundrel (Mythic Recolor)",
+"cat":"Tier 21 Raid Set",
+"items":[
+152163,
+152165,
+152160,
+152164,
+152414,
+152162,
+152161
+]
+},
+{
+"id":12022,
+"name":"Sanctum of Domination Heroic Plate Set",
+"cat":"",
+"items":[
+186315,
+186314,
+186347,
+186352,
+186313,
+186318,
+186316,
+186311
+]
+},
+{
+"id":12715,
+"name":"Screaming Torchfiend's Brutality: Amirdrassil Mythic Difficulty",
+"cat":"",
+"items":[
+207263,
+207261,
+207266,
+207260,
+207262,
+207265,
+207259,
+207264,
+207258
+]
+},
+{
+"id":12081,
+"name":"Sepulcher of the First Ones LFR Death Knight Tier",
+"cat":"",
+"items":[
+188868,
+188867,
+188864,
+190467,
+188866,
+188865,
+188869,
+188863,
+188873
+]
+},
+{
+"id":12768,
+"name":"Vision of the Greatwolf Outcast: Amirdrassil Heroic Difficulty",
+"cat":"",
+"items":[
+207209,
+207207,
+207212,
+207144,
+207208,
+207139,
+207205,
+207210,
+207204
+]
+},
+{
+"id":2433,
+"name":"Wildstalker Armor (Mythic Recolor)",
+"cat":"Tier 20 Raid Set",
+"items":[
+147142,
+147139,
+147055,
+147143,
+147046,
+147057,
+147141,
+147140
+]
+},
+{
+"id":2789,
+"name":"Kul Tiras Dungeon Leather",
+"cat":"",
+"items":[
+159302,
+168984,
+169073,
+168968,
+168975,
+169069,
+169054,
+155884
+]
+},
+{
+"id":380,
+"name":"Lightforge Armor (Recolor)",
+"cat":"Dungeon Set 1",
+"items":[
+24457
+]
+},
+{
+"id":661,
+"name":"The Elements",
+"cat":"Dungeon Set 1",
+"items":[
+93876,
+93885,
+16673,
+62025,
+16671,
+16672
+]
+},
+{
+"id":1188,
+"name":"Windchanneller's Regalia",
+"cat":"Classic World Set",
+"items":[
+31553,
+31554,
+31556,
+31557,
+31558
+]
+},
+{
+"id":307,
+"name":"Chromite Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+151405,
+7107,
+8162,
+8160,
+8156,
+8158
+]
+},
+{
+"id":12342,
+"name":"Expedition Guard Armor",
+"cat":"",
+"items":[
+199766,
+199889,
+257314,
+199759,
+262385,
+199828,
+199885,
+262380,
+199875
+]
+},
+{
+"id":78,
+"name":"Shadow Council Regalia",
+"cat":"Classic World Set",
+"items":[
+20625,
+231434,
+14631,
+21849,
+23128
+]
+},
+{
+"id":916,
+"name":"Blessed Battlegear of Undead Slaying",
+"cat":"Scourge Invasion Event Set",
+"items":[
+43068
+]
+},
+{
+"id":11920,
+"name":"Castle Nathria Raid Heroic Plate Set",
+"cat":"",
+"items":[
+225736,
+182994,
+182987,
+225726,
+183002,
+225737,
+183018,
+182984
+]
+},
+{
+"id":11921,
+"name":"Castle Nathria Raid Normal Plate Set",
+"cat":"",
+"items":[
+189603,
+189600,
+189596,
+189618,
+189598,
+189619,
+189613,
+189594
+]
+},
+{
+"id":12919,
+"name":"Descaled Wear",
+"cat":"",
+"items":[
+233547,
+233549,
+233544,
+233550,
+233548,
+233545,
+233551,
+233546
+]
+},
+{
+"id":11862,
+"name":"Duty-Bound - Necrolord Covenant Plate Armor Set",
+"cat":"",
+"items":[
+182517,
+182522,
+182518,
+182521,
+182519,
+182524,
+182520,
+182525
+]
+},
+{
+"id":1522,
+"name":"Elemental Triad Regalia",
+"cat":"Challenge Mode Dungeon Set",
+"items":[
+90082,
+90085,
+90084,
+90079,
+90083,
+90080,
+90086,
+90081
+]
+},
+{
+"id":12442,
+"name":"Forged Gladiator's Warlock Set TWW PvP Season 1",
+"cat":"",
+"items":[
+212072,
+212077,
+218511,
+212073,
+218500,
+218513,
+212075,
+218514
+]
+},
+{
+"id":12806,
+"name":"Infinite Acolyte's Regalia Cloth Set",
+"cat":"",
+"items":[
+207927,
+208503,
+208497,
+208504,
+208502,
+208499,
+207867,
+207862,
+208498
+]
+},
+{
+"id":773,
+"name":"Merciless Gladiator's Satin Armor",
+"cat":"Arena Season 2 Set",
+"items":[
+32016,
+32018,
+32019,
+33480,
+32017,
+32981,
+32980,
+32015
+]
+},
+{
+"id":12327,
+"name":"Obsidian Gladiator's Paladin Set Dragonflight Season 2  PVP",
+"cat":"",
+"items":[
+202452,
+202450,
+202455,
+205628,
+202451,
+205619,
+205631,
+202453,
+205676
+]
+},
+{
+"id":447,
+"name":"Reinforced Sapphirium Battleplate (Normal Lookalike)",
+"cat":"Tier 11 Raid Set",
+"items":[
+60362,
+60344,
+59450,
+60361,
+132443,
+71260,
+60345
+]
+},
+{
+"id":517,
+"name":"Valorous Dreamwalker Battlegear (25 Recolor)",
+"cat":"Tier 7 Raid Set",
+"items":[
+40467,
+40470,
+40471,
+40200,
+40462,
+40270,
+40323,
+40466
+]
+},
+{
+"id":2269,
+"name":"Warplate of the Obsidian Aspect (Mythic Lookalike)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138357,
+138363,
+138351,
+139228,
+139234,
+138218,
+138354,
+138374
+]
+},
+{
+"id":922,
+"name":"Doomplate Battlegear",
+"cat":"Dungeon Set 3",
+"items":[
+27771
+]
+},
+{
+"id":891,
+"name":"Fel Skin",
+"cat":"Classic World Set",
+"items":[
+24699,
+29973,
+25687,
+25686,
+31224,
+31788
+]
+},
+{
+"id":878,
+"name":"Necropile Raiment",
+"cat":"Classic Dungeon Set",
+"items":[
+14633,
+14626,
+14632,
+14631,
+14629
+]
+},
+{
+"id":377,
+"name":"Shadowcraft Armor (Recolor)",
+"cat":"Dungeon Set 1",
+"items":[
+27415,
+24398,
+24396,
+32393,
+32396,
+32394,
+32395,
+24365
+]
+},
+{
+"id":2865,
+"name":"Dragonrider Island Set",
+"cat":"",
+"items":[
+164399,
+164401,
+164402,
+164395,
+164400,
+164398,
+164396,
+164397
+]
+},
+{
+"id":1164,
+"name":"Heavy Scorpid Set (Recolor)",
+"cat":"Classic World Set",
+"items":[
+8203,
+94056,
+8206,
+8209,
+8205,
+8204
+]
+},
+{
+"id":2271,
+"name":"Legion Cloth Quest Armor",
+"cat":"Legion Questing Set",
+"items":[
+129041,
+121517,
+129048,
+138420,
+140595,
+121499,
+129324
+]
+},
+{
+"id":277,
+"name":"Marshcreeper Mail",
+"cat":"Classic World Set",
+"items":[
+7133,
+7132,
+7129
+]
+},
+{
+"id":280,
+"name":"Marshcreeper Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+24882,
+24884,
+7003,
+24881
+]
+},
+{
+"id":12926,
+"name":"Mysterious Leather Set",
+"cat":"",
+"items":[
+226087,
+226089,
+226084,
+226090,
+226088,
+226085,
+226091,
+226086
+]
+},
+{
+"id":1480,
+"name":"Nayeli Regalia",
+"cat":"Mists Questing Set",
+"items":[
+81746,
+81453,
+81764,
+81489,
+81471,
+81480,
+81507,
+81498
+]
+},
+{
+"id":1269,
+"name":"Royal Ascension Regalia",
+"cat":"Classic World Set",
+"items":[
+19375,
+19845,
+20033,
+19842,
+94061,
+94063,
+94062
+]
+},
+{
+"id":1370,
+"name":"Royal Ascension Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+7520,
+50213,
+7526
+]
+},
+{
+"id":12288,
+"name":"Aberrus, the Shadowed Crucible Heroic Rogue Set",
+"cat":"",
+"items":[
+202497,
+202495,
+202500,
+202494,
+202496,
+204391,
+202594,
+202498,
+202492
+]
+},
+{
+"id":686,
+"name":"Battlegear of Wrath",
+"cat":"Tier 2 Raid Set",
+"items":[
+16963,
+16961,
+16966,
+16960,
+16962,
+16965,
+16959,
+16964
+]
+},
+{
+"id":1661,
+"name":"Crystalforge Armor (Recolor)",
+"cat":"Tier 5 Raid Set",
+"items":[
+30048,
+30084,
+137017,
+34947,
+30112
+]
+},
+{
+"id":1526,
+"name":"Cycle Armor",
+"cat":"Challenge Mode Dungeon Set",
+"items":[
+90062,
+90065,
+90064,
+90059,
+90063,
+90060,
+90066,
+90061
+]
+},
+{
+"id":684,
+"name":"Deathmist Raiment",
+"cat":"Dungeon Set 2",
+"items":[
+22074,
+22073,
+22075,
+22070,
+22072,
+22076,
+22071,
+22077
+]
+},
+{
+"id":11839,
+"name":"Discordant - Kyrian Covenant Path of Ascension Cloth Armor Set",
+"cat":"",
+"items":[
+178197,
+178202,
+178198,
+178203,
+178201,
+178199,
+178204,
+178200,
+178205
+]
+},
+{
+"id":2849,
+"name":"Dread Gladiator Alliance Plate",
+"cat":"",
+"items":[
+161709,
+161621,
+161711,
+161733,
+161725,
+161714,
+161629,
+161610
+]
+},
+{
+"id":2718,
+"name":"Dreadwake Armor (Mythic Recolor)",
+"cat":"Tier 21 Raid Set",
+"items":[
+152115,
+152117,
+152112,
+152021,
+152116,
+152009,
+152091,
+152114,
+152113
+]
+},
+{
+"id":2247,
+"name":"Dreadwyrm Battleplate",
+"cat":"Tier 19 Raid Set",
+"items":[
+138355,
+138361,
+138349,
+140912,
+138358,
+140884,
+141439,
+138352,
+138364
+]
+},
+{
+"id":512,
+"name":"Dreamwalker Raiment",
+"cat":"Tier 3 Raid Set",
+"items":[
+22490,
+22491,
+22488,
+22494,
+22489,
+22492,
+22495,
+22493
+]
+},
+{
+"id":12455,
+"name":"Earthen Heritage Armor (Gundargaz Earthen)",
+"cat":"",
+"items":[
+224884,
+224885,
+224886,
+224887,
+224888,
+224889,
+224890,
+224891,
+224167
+]
+},
+{
+"id":11995,
+"name":"Harvester's Court Vestments",
+"cat":"",
+"items":[
+185060,
+185057,
+185062,
+185061,
+185058,
+185063,
+185059,
+185064
+]
+},
+{
+"id":2777,
+"name":"Mag'har Orc Heritage Armor (Frostwolf Recolor)",
+"cat":"",
+"items":[
+161059,
+161060,
+161061,
+161063,
+161064,
+161065,
+161066,
+161062
+]
+},
+{
+"id":623,
+"name":"Netherblade",
+"cat":"Tier 4 Raid Set",
+"items":[
+29044,
+29047,
+29045,
+28750,
+29046,
+28669,
+28514,
+29048
+]
+},
+{
+"id":11854,
+"name":"Prime - Necrolord Covenant Renown Plate Armor Set",
+"cat":"",
+"items":[
+182213,
+182218,
+182214,
+182217,
+182215,
+182220,
+182216,
+182221
+]
+},
+{
+"id":725,
+"name":"Ruthless Gladiator's Chain Armor",
+"cat":"Arena Season 10 Set",
+"items":[
+70261,
+70263,
+70259,
+70339,
+70262,
+70337,
+70340,
+70260
+]
+},
+{
+"id":12015,
+"name":"Sanctum of Domination Mythic Cloth Set",
+"cat":"",
+"items":[
+186287,
+186324,
+186320,
+186284,
+186323,
+186281,
+186283,
+186326,
+186289
+]
+},
+{
+"id":1253,
+"name":"Spiritwalker's Regalia (Normal Lookalike)",
+"cat":"Tier 13 Raid Set",
+"items":[
+76758,
+76760,
+77125,
+78886,
+77036,
+77252,
+77319,
+77038
+]
+},
+{
+"id":2411,
+"name":"Stormheart Raiment (Normal Lookalike)",
+"cat":"Tier 20 Raid Set",
+"items":[
+147136,
+147133,
+147040,
+147137,
+147738,
+147042,
+147135
+]
+},
+{
+"id":2465,
+"name":"Titanic Onslaught Armor (Mythic Recolor)",
+"cat":"Tier 20 Raid Set",
+"items":[
+147190,
+147192,
+147187,
+147191,
+147059,
+147189,
+147188
+]
+},
+{
+"id":1766,
+"name":"Vestments of Winged Triumph (Normal Lookalike)",
+"cat":"Tier 16 Raid Set",
+"items":[
+99128,
+99125,
+99136,
+99124,
+103767,
+103743,
+99137
+]
+},
+{
+"id":850,
+"name":"Warlord's Battlegear",
+"cat":"Level 60 PvP Epic Set",
+"items":[
+77927,
+77923,
+77924,
+77926,
+77922,
+77925
+]
+},
+{
+"id":12700,
+"name":"Worgen Heritage Armor Set",
+"cat":"",
+"items":[
+211793,
+211795,
+211792,
+211791,
+211794,
+211790
+]
+},
+{
+"id":910,
+"name":"Beast Lord Armor",
+"cat":"Dungeon Set 3",
+"items":[
+28275,
+27801,
+28228,
+29261,
+27874,
+29262,
+27474
+]
+},
+{
+"id":2924,
+"name":"Darkshore Warfront Alliance Mail (Elaborate)",
+"cat":"",
+"items":[
+166566,
+166691,
+165448,
+165454,
+165452,
+165449,
+165455,
+166694
+]
+},
+{
+"id":2918,
+"name":"Sinister Aspirant Alliance Mail",
+"cat":"",
+"items":[
+165107,
+165116,
+165096,
+165119,
+165111,
+165100,
+165123,
+165105
+]
+},
+{
+"id":881,
+"name":"The Postmaster",
+"cat":"Classic Dungeon Set",
+"items":[
+13390,
+13388,
+13389,
+13391,
+22256
+]
+},
+{
+"id":529,
+"name":"Wildheart Raiment",
+"cat":"Dungeon Set 1",
+"items":[
+16720,
+16718,
+16706,
+16716,
+16719,
+16715,
+16714,
+16717
+]
+},
+{
+"id":1082,
+"name":"Counterfeit Mail (Recolor)",
+"cat":"Azeroth Questing Set",
+"items":[
+63167,
+63154,
+65299,
+162843,
+63626,
+63661
+]
+},
+{
+"id":1130,
+"name":"Felcloth Regalia",
+"cat":"Classic World Set",
+"items":[
+7691,
+7712,
+14234,
+14171,
+11865,
+13181
+]
+},
+{
+"id":224,
+"name":"Fenclaw Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+3049,
+4707,
+3048,
+3045,
+3212,
+3047
+]
+},
+{
+"id":108,
+"name":"Gypsy Garb",
+"cat":"Classic World Set",
+"items":[
+9757,
+19044,
+9756,
+26024,
+26023
+]
+},
+{
+"id":1507,
+"name":"Mountainscaler Battleplate (Recolor)",
+"cat":"Mists Questing Set",
+"items":[
+83647,
+83999,
+87380,
+84035,
+87340,
+84026,
+84053,
+87362
+]
+},
+{
+"id":1165,
+"name":"Turtle Scale Set",
+"cat":"Classic World Set",
+"items":[
+151450,
+9763,
+8198,
+8187
+]
+},
+{
+"id":1932,
+"name":"Warpscale Set",
+"cat":"Warlords Questing Set",
+"items":[
+106169,
+106173,
+109060,
+107302,
+106172,
+113571,
+107303
+]
+},
+{
+"id":12167,
+"name":"Warped Leather Vestments",
+"cat":"",
+"items":[
+24767,
+16608,
+1507,
+1503,
+24772
+]
+},
+{
+"id":12307,
+"name":"Aberrus, the Shadowed Crucible Heroic Paladin Set",
+"cat":"",
+"items":[
+202452,
+202450,
+202455,
+202449,
+202451,
+202454,
+202448,
+202453,
+202447
+]
+},
+{
+"id":12285,
+"name":"Aberrus, the Shadowed Crucible Mythic Demon Hunter Set",
+"cat":"",
+"items":[
+202524,
+202522,
+202527,
+202521,
+202523,
+202526,
+204394,
+202525,
+202519
+]
+},
+{
+"id":557,
+"name":"Aldor Regalia",
+"cat":"Tier 4 Raid Set",
+"items":[
+29076,
+29079,
+29077,
+28565,
+29078,
+28517,
+28477,
+29080
+]
+},
+{
+"id":1057,
+"name":"Amani Raiment (Recolor)",
+"cat":"Troll Dungeon Set",
+"items":[
+94213,
+69623,
+69613,
+137030,
+69556,
+69594
+]
+},
+{
+"id":2676,
+"name":"Bearmantle Battlegear",
+"cat":"Tier 21 Raid Set",
+"items":[
+152127,
+152129,
+152124,
+152364,
+152128,
+151983,
+152087,
+152126,
+152125
+]
+},
+{
+"id":12757,
+"name":"Blessing of Lunar Communion: Amirdrassil Mythic Difficulty",
+"cat":"",
+"items":[
+207281,
+207279,
+207284,
+207124,
+207280,
+207123,
+207120,
+207282,
+207276
+]
+},
+{
+"id":2940,
+"name":"Dazar'alor Raid Leather (Mythic Recolor)",
+"cat":"",
+"items":[
+165519,
+165824,
+165515,
+165525,
+165521,
+165527,
+165524,
+165514
+]
+},
+{
+"id":12664,
+"name":"Dreadlord's Shadowsbane Regalia",
+"cat":"",
+"items":[
+212183,
+212185,
+212179,
+212186,
+212184,
+212181,
+212187,
+212182
+]
+},
+{
+"id":2425,
+"name":"Fanged Slayer's Armor (Mythic Recolor)",
+"cat":"Tier 20 Raid Set",
+"items":[
+147172,
+147174,
+147169,
+147173,
+147030,
+147041,
+147171,
+147170
+]
+},
+{
+"id":570,
+"name":"Firelord's Vestments (Heroic Recolor)",
+"cat":"Tier 11 Raid Set",
+"items":[
+65210,
+65213,
+65212,
+65211,
+65069,
+65138,
+65209
+]
+},
+{
+"id":2654,
+"name":"Grim Inquisitor's Regalia (Mythic Recolor)",
+"cat":"Tier 21 Raid Set",
+"items":[
+152174,
+152177,
+152176,
+151942,
+152175,
+151945,
+151954,
+152173,
+152172
+]
+},
+{
+"id":12873,
+"name":"Invasion Stalker's Guise",
+"cat":"",
+"items":[
+234918,
+234920,
+234923,
+234921,
+234919,
+234916,
+234922,
+234917,
+234942
+]
+},
+{
+"id":2188,
+"name":"Legacy of Azj'Aqir (Mythic Lookalike)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138314,
+138323,
+138320,
+140887,
+138317,
+140914,
+139187,
+138311,
+138373
+]
+},
+{
+"id":1529,
+"name":"Lich Lord Plate",
+"cat":"Challenge Mode Dungeon Set",
+"items":[
+90053,
+90055,
+90051,
+90049,
+90054,
+90050,
+90056,
+90052
+]
+},
+{
+"id":513,
+"name":"Malorne Raiment",
+"cat":"Tier 4 Raid Set",
+"items":[
+29093,
+29100,
+29096,
+28655,
+29094,
+28752,
+28453,
+29097
+]
+},
+{
+"id":12320,
+"name":"Obsidian Gladiator's Rogue Set Dragonflight Season 2  PVP",
+"cat":"",
+"items":[
+202497,
+202495,
+202500,
+205581,
+202496,
+205571,
+205584,
+202498,
+205664
+]
+},
+{
+"id":1834,
+"name":"Primal Gladiator’s Battlegear (Elite Recolor)",
+"cat":"Arena Season 16 Set",
+"items":[
+115963,
+115965,
+115961,
+115907,
+115964,
+115908,
+115962
+]
+},
+{
+"id":2693,
+"name":"Regalia of the Dashing Scoundrel (Heroic Recolor)",
+"cat":"Tier 21 Raid Set",
+"items":[
+152163,
+152165,
+152160,
+152164,
+152414,
+152162,
+152161
+]
+},
+{
+"id":1456,
+"name":"Regalia of the Firebird (Normal Recolor)",
+"cat":"Tier 14 Raid Set",
+"items":[
+85351,
+85349,
+85288,
+86342,
+85292,
+90443,
+86168,
+85290
+]
+},
+{
+"id":12020,
+"name":"Sanctum of Domination LFR Plate Set",
+"cat":"",
+"items":[
+186315,
+186314,
+186347,
+186352,
+186313,
+186318,
+186316,
+186311
+]
+},
+{
+"id":1852,
+"name":"Shadow Council’s Garb (Mythic Lookalike)",
+"cat":"Tier 17 Raid Set",
+"items":[
+115586,
+115589,
+115588,
+113941,
+115587,
+113840,
+113956,
+115585
+]
+},
+{
+"id":12209,
+"name":"Vault of the Incarnates Normal Monk Set",
+"cat":"",
+"items":[
+200363,
+200365,
+200360,
+200366,
+200364,
+200361,
+200367,
+200362,
+195482
+]
+},
+{
+"id":12229,
+"name":"Vault of the Incarnates Normal Paladin Set",
+"cat":"",
+"items":[
+200417,
+200419,
+200414,
+195524,
+200418,
+195517,
+195533,
+200416,
+200422
+]
+},
+{
+"id":2200,
+"name":"Vestment of Second Sight (Mythic Recolor)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138378,
+138380,
+138376,
+140919,
+138379,
+139200,
+139209,
+138377,
+138375
+]
+},
+{
+"id":387,
+"name":"Vestments of Prophecy (Recolor)",
+"cat":"Tier 1 Raid Set",
+"items":[
+24264,
+21874,
+21875,
+21873,
+24261
+]
+},
+{
+"id":2164,
+"name":"Vindictive Gladiator's Ringmail Armor (Elite Recolor)",
+"cat":"Legion Season 1",
+"items":[
+143079,
+143081,
+143076,
+143080,
+143077,
+143083,
+143078,
+143300
+]
+},
+{
+"id":12558,
+"name":"Warlock Tier 2 Eternal Armor Set",
+"cat":"",
+"items":[
+223553,
+223555,
+223550,
+223554,
+223551,
+223568,
+223552,
+223566
+]
+},
+{
+"id":1364,
+"name":"Aurora Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+20686,
+2800
+]
+},
+{
+"id":824,
+"name":"Champion's Dreadgear",
+"cat":"Level 60 PvP Rare Set",
+"items":[
+77845,
+77842,
+127299,
+120986,
+27649,
+77839,
+77786,
+77840
+]
+},
+{
+"id":394,
+"name":"Nemesis Raiment (Recolor)",
+"cat":"Tier 2 Raid Set",
+"items":[
+27781,
+27994,
+27799,
+27795,
+28338,
+27821,
+34697
+]
+},
+{
+"id":2123,
+"name":"Raiment of the Farseer",
+"cat":"Class Hall Set",
+"items":[
+139701,
+139703,
+139698,
+139704,
+139702,
+139699,
+139705,
+139700
+]
+},
+{
+"id":402,
+"name":"The Ten Storms (Recolor)",
+"cat":"Tier 2 Raid Set",
+"items":[]
+},
+{
+"id":2131,
+"name":"Vindictive Combatant's Leather Armor (Horde Recolor)",
+"cat":"Legion Honor Set",
+"items":[
+142909,
+142912,
+142911,
+142913,
+142910,
+142907,
+142914,
+142908,
+143319
+]
+},
+{
+"id":212,
+"name":"Brackwater Mail",
+"cat":"Classic World Set",
+"items":[
+10656,
+3305
+]
+},
+{
+"id":1355,
+"name":"Dementia Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+2264,
+7374,
+7387,
+29964,
+7390
+]
+},
+{
+"id":1090,
+"name":"Dream Bough Regalia (Recolor)",
+"cat":"Azeroth Questing Set",
+"items":[
+59306,
+55960,
+62165,
+119670,
+55906
+]
+},
+{
+"id":2786,
+"name":"Zandalar Quest Leather (Scorching Sands Recolor)",
+"cat":"",
+"items":[
+157945,
+157947,
+157942,
+157948,
+157946,
+157943,
+157949,
+157944
+]
+},
+{
+"id":12133,
+"name":"Soul-Trader's Outfit",
+"cat":"",
+"items":[
+38163,
+22068,
+38160,
+38285
+]
+},
+{
+"id":12273,
+"name":"Aberrus, the Shadowed Crucible Mythic Mage Set",
+"cat":"",
+"items":[
+202551,
+202554,
+202652,
+202550,
+202553,
+204410,
+202552,
+202546
+]
+},
+{
+"id":12267,
+"name":"Aberrus, the Shadowed Crucible Normal Priest Set",
+"cat":"",
+"items":[
+202542,
+202540,
+202545,
+202539,
+202544,
+204393,
+202543,
+202537
+]
+},
+{
+"id":1993,
+"name":"Attire of Piety (Normal Lookalike)",
+"cat":"Tier 18 Raid Set",
+"items":[
+124178,
+124172,
+124180,
+124149,
+124183,
+124155
+]
+},
+{
+"id":12494,
+"name":"Dalaran Defender's Plate Armor",
+"cat":"",
+"items":[
+218063,
+218067,
+218064,
+218068,
+218006,
+218065,
+218069,
+218066
+]
+},
+{
+"id":12513,
+"name":"Darkened Arathi Attire",
+"cat":"",
+"items":[
+226019,
+226018,
+226016
+]
+},
+{
+"id":621,
+"name":"Deathdealer's Embrace",
+"cat":"Temple of Ahn'Qiraj Raid Set",
+"items":[
+21360,
+21361,
+21364,
+21586,
+21362,
+21359,
+21602,
+21672
+]
+},
+{
+"id":535,
+"name":"Demon Stalker Armor",
+"cat":"Tier 4 Raid Set",
+"items":[
+29081,
+29084,
+29082,
+28656,
+29083,
+28746,
+30686,
+29085
+]
+},
+{
+"id":2889,
+"name":"Dread Gladiator Horde Plate",
+"cat":"",
+"items":[
+161741,
+161653,
+161743,
+161765,
+161757,
+161746,
+161661,
+161642
+]
+},
+{
+"id":2716,
+"name":"Dreadwake Armor",
+"cat":"Tier 21 Raid Set",
+"items":[
+152115,
+152117,
+152112,
+152021,
+152116,
+152009,
+152091,
+152114,
+152113
+]
+},
+{
+"id":12491,
+"name":"Everforged Armor Set",
+"cat":"",
+"items":[]
+},
+{
+"id":1657,
+"name":"Fel Skin (Recolor)",
+"cat":"Classic World Set",
+"items":[
+29525,
+29131,
+29527
+]
+},
+{
+"id":12480,
+"name":"Forged Aspirant's Plate Armor",
+"cat":"",
+"items":[
+218389,
+218410,
+218359,
+218381,
+218373,
+218394,
+218418,
+218367
+]
+},
+{
+"id":506,
+"name":"Magma Plated Battlearmor (Heroic Recolor)",
+"cat":"Tier 11 Raid Set",
+"items":[
+65186,
+65183,
+65179,
+65040,
+65187,
+65051,
+60228,
+65180
+]
+},
+{
+"id":12779,
+"name":"Molten Vanguard's Mortarplate: Amirdrassil Normal Difficulty",
+"cat":"",
+"items":[
+207182,
+207180,
+207185,
+208435,
+207181,
+207148,
+207150,
+207183,
+207161
+]
+},
+{
+"id":997,
+"name":"Northrend Spellweave Regalia",
+"cat":"WotLK Raid Set 1",
+"items":[
+39295,
+39310,
+39242,
+183682,
+39408,
+47560,
+37361
+]
+},
+{
+"id":1987,
+"name":"Raiment of the Arcanic Conclave (Normal Lookalike)",
+"cat":"Tier 18 Raid Set",
+"items":[
+124160,
+124177,
+124171,
+124165,
+124148,
+124186,
+124154
+]
+},
+{
+"id":2644,
+"name":"Runebound Regalia",
+"cat":"Tier 21 Raid Set",
+"items":[
+152138,
+152141,
+152140,
+151951,
+152139,
+151939,
+152085,
+152137,
+152136
+]
+},
+{
+"id":11867,
+"name":"Runewarden Vestment - Night Fae Covenant Campaign Mail Armor Set",
+"cat":"",
+"items":[
+181912,
+181914,
+181979,
+181910,
+181916,
+181911,
+181877
+]
+},
+{
+"id":424,
+"name":"Sanctification Regalia (Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+45532,
+151808,
+53498,
+45558,
+45468,
+45135,
+45273
+]
+},
+{
+"id":655,
+"name":"Sanctified Frost Witch's Regalia (25 Normal Recolor)",
+"cat":"Tier 10 Raid Set",
+"items":[
+51199,
+51195,
+50015,
+51203,
+49896,
+50030,
+51201
+]
+},
+{
+"id":961,
+"name":"Saronite War Battleplate (Recolor)",
+"cat":"WotLK Raid Set 1",
+"items":[
+39723,
+40334,
+40365,
+40446,
+45559,
+40734,
+39726
+]
+},
+{
+"id":12121,
+"name":"Sepulcher of the First Ones Mythic Warrior Tier Lookalike",
+"cat":"",
+"items":[
+188942,
+188938,
+190475,
+188940,
+189777
+]
+},
+{
+"id":2913,
+"name":"Sinister Gladiator Horde Leather",
+"cat":"",
+"items":[
+166591,
+164856,
+166623,
+164793,
+164788,
+164858,
+164789
+]
+},
+{
+"id":415,
+"name":"Tempest Sunwell Garb",
+"cat":"Sunwell Plateau Raid Set",
+"items":[
+34405,
+34393,
+34399,
+34557,
+34386,
+34574,
+34447,
+34366
+]
+},
+{
+"id":586,
+"name":"Turalyon's Plate",
+"cat":"Tier 9 Raid Set",
+"items":[
+48634,
+48636,
+48602,
+47195,
+48568,
+46985,
+47680,
+48603
+]
+},
+{
+"id":498,
+"name":"Valorous Darkruned Plate (10 Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+45339,
+45340,
+45338,
+45341
+]
+},
+{
+"id":12219,
+"name":"Vault of the Incarnates Heroic Hunter Set",
+"cat":"",
+"items":[
+200390,
+200392,
+200387,
+202009,
+200391,
+195495,
+203568,
+200389,
+195511
+]
+},
+{
+"id":12232,
+"name":"Vault of the Incarnates LFR Warrior Set",
+"cat":"",
+"items":[
+200426,
+200428,
+200423,
+203504,
+200427,
+203499,
+203505,
+200425,
+203506
+]
+},
+{
+"id":12760,
+"name":"Verdant Gladiator's Elite Priest Set - Dragonflight Season 3 PvP",
+"cat":"",
+"items":[
+207281,
+207279,
+207284,
+207278,
+207280,
+216047,
+216060,
+207282,
+207276
+]
+},
+{
+"id":2190,
+"name":"Vestments of the Purifier",
+"cat":"Tier 19 Raid Set",
+"items":[
+138313,
+138322,
+138319,
+138316,
+139194,
+139196,
+138310,
+138370
+]
+},
+{
+"id":1742,
+"name":"Vestments of the Shattered Vale (Normal and Heroic Lookalike)",
+"cat":"Tier 16 Raid Set",
+"items":[
+99175,
+99173,
+99180,
+99165,
+103761,
+103757,
+99174
+]
+},
+{
+"id":689,
+"name":"Warbringer Armor",
+"cat":"Tier 4 Raid Set",
+"items":[
+29021,
+29016,
+29019,
+28566,
+29022,
+28747,
+28502,
+29020
+]
+},
+{
+"id":1469,
+"name":"White Tiger Battlegear (Normal Recolor)",
+"cat":"Tier 14 Raid Set",
+"items":[
+85321,
+85344,
+85343,
+90454,
+85345,
+90445,
+86188,
+85342
+]
+},
+{
+"id":2977,
+"name":"Zanj'ir Scaleguard Benthic Plate Armor",
+"cat":"",
+"items":[
+167778,
+167781,
+167775,
+170370,
+169811,
+170143,
+170328,
+170378
+]
+},
+{
+"id":12790,
+"name":"Ceremonial Jacaranda Regalia Set: Quest Rewards",
+"cat":"",
+"items":[
+209892,
+209901,
+209884,
+209904,
+209896,
+209927,
+209907,
+209890,
+209918
+]
+},
+{
+"id":728,
+"name":"Champion's Arcanum",
+"cat":"Level 60 PvP Rare Set",
+"items":[
+77778,
+77779,
+77770,
+120987,
+11123,
+77771,
+77786,
+77775
+]
+},
+{
+"id":1944,
+"name":"Communal Regalia",
+"cat":"Garrison Set",
+"items":[
+119687,
+119686,
+119678,
+119670,
+119682,
+119689,
+119683
+]
+},
+{
+"id":2838,
+"name":"Kul Tiras Dungeon Plate (Heroic Recolor)",
+"cat":"",
+"items":[
+159430,
+159455,
+159440,
+159426,
+159419,
+159452,
+158311,
+159421,
+168970
+]
+},
+{
+"id":2306,
+"name":"Legion Dungeon Plate (Heroic Recolor)",
+"cat":"Legion Dungeon Set",
+"items":[
+134518,
+134503,
+136773,
+134515,
+183654,
+133628
+]
+},
+{
+"id":823,
+"name":"Lieutenant Commander's Dreadgear",
+"cat":"Level 60 PvP Rare Set",
+"items":[
+77844,
+77647,
+77648,
+120996,
+77649,
+77651,
+77650
+]
+},
+{
+"id":12837,
+"name":"Pilfered Mariner's Garb",
+"cat":"",
+"items":[
+233935,
+233849,
+233895,
+233938,
+233898,
+233970
+]
+},
+{
+"id":2900,
+"name":"Duskhaven Suit",
+"cat":"",
+"items":[
+166833,
+166834,
+166832
+]
+},
+{
+"id":211,
+"name":"Felstone Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+1282,
+52939,
+118218,
+57562,
+57238,
+54998,
+58499
+]
+},
+{
+"id":1092,
+"name":"Flowing Water Armor",
+"cat":"Azeroth Questing Set",
+"items":[
+53274,
+57463,
+55907,
+57511,
+61630,
+57467,
+59267
+]
+},
+{
+"id":159,
+"name":"Glyphed Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+10187,
+59210,
+56704,
+172108,
+1718,
+22275,
+19146,
+59192
+]
+},
+{
+"id":351,
+"name":"Grimscale Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+23516,
+25020,
+66005
+]
+},
+{
+"id":334,
+"name":"Imbued Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+29789,
+10382,
+10376,
+10377,
+10380
+]
+},
+{
+"id":2785,
+"name":"Kul Tiras Quest Leather (Banisher Recolor)",
+"cat":"",
+"items":[
+155107,
+155113,
+160888,
+160463,
+158010,
+158007,
+158013,
+158008
+]
+},
+{
+"id":326,
+"name":"Alabaster Plate",
+"cat":"Classic World Set",
+"items":[
+12620,
+8319,
+8312,
+231481,
+8318,
+8316,
+23090,
+8314
+]
+},
+{
+"id":182,
+"name":"Devilsaur Garb",
+"cat":"Classic World Set",
+"items":[
+24788,
+10583,
+4264,
+15062,
+15131,
+15132,
+15063
+]
+},
+{
+"id":257,
+"name":"Ironhide Mail",
+"cat":"Classic World Set",
+"items":[
+15645,
+15647,
+15640,
+15641,
+15646,
+15642,
+15639,
+15644
+]
+},
+{
+"id":2780,
+"name":"Lightforged Draenei Heritage Armor",
+"cat":"",
+"items":[
+156700,
+235903,
+156703,
+156704,
+156705,
+156706,
+156702
+]
+},
+{
+"id":264,
+"name":"Ornate Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+10230,
+10233,
+10236,
+10234,
+10229,
+10232
+]
+},
+{
+"id":669,
+"name":"Malefic Raiment",
+"cat":"Tier 6 Raid Set",
+"items":[
+31051,
+31054,
+31052,
+30888,
+31053,
+31050
+]
+},
+{
+"id":1078,
+"name":"Discovery Armor",
+"cat":"Azeroth Questing Set",
+"items":[
+57833,
+57836,
+63171,
+62940,
+63156,
+63575,
+65297
+]
+},
+{
+"id":2104,
+"name":"Frostwolf Garb",
+"cat":"Garrison Set",
+"items":[
+128455,
+128456,
+128458,
+128459,
+128460,
+128461,
+128457
+]
+},
+{
+"id":228,
+"name":"Blood Knight Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+4071,
+4712,
+6386,
+4073,
+6387,
+4072
+]
+},
+{
+"id":391,
+"name":"Giantstalker Armor (Recolor)",
+"cat":"Tier 1 Raid Set",
+"items":[
+32085,
+28306,
+28186,
+27743,
+27773,
+27450,
+27865
+]
+},
+{
+"id":157,
+"name":"Serpentskin Garb",
+"cat":"Classic World Set",
+"items":[
+6433,
+10781,
+7535,
+13531,
+14681,
+14682,
+231474
+]
+},
+{
+"id":165,
+"name":"Serpentskin Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+10220,
+15191,
+13169,
+22472,
+15188,
+7690
+]
+},
+{
+"id":2572,
+"name":"World-Defiler's Plate",
+"cat":"Argus Questing Set",
+"items":[
+152944
+]
+},
+{
+"id":117,
+"name":"Bandit Garb",
+"cat":"Classic World Set",
+"items":[
+9782,
+16713,
+9781,
+9776,
+22668,
+1944
+]
+},
+{
+"id":151,
+"name":"Cabalist Garb",
+"cat":"Classic World Set",
+"items":[
+15140,
+7527,
+7535,
+7528,
+7531,
+7534,
+19869
+]
+},
+{
+"id":153,
+"name":"Cabalist Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+224739,
+9950,
+9947,
+9954,
+12470,
+9949,
+9952
+]
+},
+{
+"id":337,
+"name":"Grimscale Plate",
+"cat":"Classic World Set",
+"items":[
+24920,
+24918,
+24923,
+24925,
+24921
+]
+},
+{
+"id":410,
+"name":"Absolution Regalia (Recolor)",
+"cat":"Tier 6 Raid Set",
+"items":[
+32329,
+32273,
+32340,
+34926,
+32353
+]
+},
+{
+"id":317,
+"name":"Bloodforged Plate",
+"cat":"Classic World Set",
+"items":[
+14948,
+14950,
+14953,
+14951,
+14956,
+14949
+]
+},
+{
+"id":141,
+"name":"Insignia Garb (Recolor)",
+"cat":"Classic World Set",
+"items":[
+9889,
+2278,
+9887,
+151449,
+9885,
+3204,
+9892
+]
+},
+{
+"id":216,
+"name":"War Paint Mail",
+"cat":"Classic World Set",
+"items":[
+14730,
+14725,
+14727,
+14722,
+14723,
+14726
+]
+},
+{
+"id":1264,
+"name":"Exalted Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14901,
+23509,
+23510,
+23512,
+23511,
+31714
+]
+},
+{
+"id":255,
+"name":"Radiant Set (Recolor)",
+"cat":"Classic World Set",
+"items":[
+10077,
+10081,
+10084,
+10082,
+10076,
+10080
+]
+},
+{
+"id":309,
+"name":"Chromite Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+9292,
+9286,
+9288,
+9291,
+9289,
+9285,
+9287
+]
+},
+{
+"id":1162,
+"name":"Heavy Scorpid Set",
+"cat":"Classic World Set",
+"items":[
+94052,
+94056,
+94053,
+94057,
+94055,
+94054
+]
+},
+{
+"id":314,
+"name":"Jade Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+14835,
+14838,
+14840,
+14839,
+14834,
+9640
+]
+},
+{
+"id":688,
+"name":"Dreadnaught's Battlegear",
+"cat":"Tier 3 Raid Set",
+"items":[
+22418,
+22419,
+22416,
+22422,
+22417,
+22420,
+22423,
+22421
+]
+},
+{
+"id":313,
+"name":"Chromite Plate",
+"cat":"Classic World Set",
+"items":[
+8138,
+8140,
+8143,
+8141,
+8137,
+8139
+]
+},
+{
+"id":332,
+"name":"Imbued Plate",
+"cat":"Classic World Set",
+"items":[
+10368,
+19823,
+31242,
+10371,
+10375,
+10369
+]
+},
+{
+"id":244,
+"name":"Ravager's Mail",
+"cat":"Classic World Set",
+"items":[
+14611,
+14773,
+151461,
+14769,
+14770,
+14772
+]
+},
+{
+"id":1154,
+"name":"Wicked Leather Armor",
+"cat":"Classic World Set",
+"items":[
+19389,
+19439,
+231422,
+18043,
+15084,
+151403
+]
+},
+{
+"id":12269,
+"name":"Aberrus, the Shadowed Crucible Mythic Priest Set",
+"cat":"",
+"items":[
+202542,
+202540,
+202545,
+202539,
+202544,
+204393,
+202543,
+202537
+]
+},
+{
+"id":668,
+"name":"Corruptor Raiment",
+"cat":"Tier 5 Raid Set",
+"items":[
+30212,
+30215,
+30214,
+30064,
+30213,
+30050,
+30211
+]
+},
+{
+"id":2950,
+"name":"Kul Tiran Heritage Armor",
+"cat":"",
+"items":[
+165002,
+165003,
+165004,
+165006,
+165007,
+165008,
+165009,
+165005
+]
+},
+{
+"id":12869,
+"name":"Pink Tropical Swimwear Ensemble",
+"cat":"",
+"items":[
+221840,
+221835,
+221839,
+221836,
+221838,
+221837
+]
+},
+{
+"id":2951,
+"name":"Zandalari Troll Heritage Armor",
+"cat":"",
+"items":[
+164993,
+164994,
+164995,
+164997,
+164998,
+164999,
+165000,
+164996
+]
+},
+{
+"id":639,
+"name":"Shadowcraft Armor",
+"cat":"Dungeon Set 1",
+"items":[
+61937,
+42952,
+48689,
+16713,
+62026,
+16710
+]
+},
+{
+"id":2853,
+"name":"Warfronts Alliance Plate (Weekly Recolor)",
+"cat":"",
+"items":[
+163410,
+163405,
+163418,
+163422,
+163409,
+163421,
+163403,
+163414
+]
+},
+{
+"id":624,
+"name":"Deathmantle",
+"cat":"Tier 5 Raid Set",
+"items":[
+30146,
+30149,
+30144,
+30040,
+30148,
+30060,
+33540,
+30145
+]
+},
+{
+"id":1799,
+"name":"Thunderlord Garb",
+"cat":"Garrison Set",
+"items":[
+113793,
+113795,
+113791,
+113789,
+113794,
+113790,
+113796,
+113792
+]
+},
+{
+"id":640,
+"name":"Darkmantle Armor",
+"cat":"Dungeon Set 2",
+"items":[
+22008
+]
+},
+{
+"id":243,
+"name":"Combat Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+7486,
+7487,
+9510,
+7493,
+7489
+]
+},
+{
+"id":134,
+"name":"Ghostwalker Garb",
+"cat":"Classic World Set",
+"items":[
+24777,
+24779,
+23089,
+24773,
+24778,
+15142,
+23093,
+23081
+]
+},
+{
+"id":12153,
+"name":"Battered Leather Vestments",
+"cat":"",
+"items":[
+2370,
+15308,
+2372,
+2373,
+15306,
+2375
+]
+},
+{
+"id":603,
+"name":"Absolution Regalia",
+"cat":"Tier 6 Raid Set",
+"items":[
+31063,
+31069,
+31065,
+32519,
+31068,
+30885,
+32513,
+31060
+]
+},
+{
+"id":272,
+"name":"Felstone Mail",
+"cat":"Classic World Set",
+"items":[
+7130,
+60719,
+59587,
+52624,
+55134
+]
+},
+{
+"id":237,
+"name":"Marauder's Mail",
+"cat":"Classic World Set",
+"items":[
+15567,
+27726,
+15573,
+15565,
+15566,
+15570
+]
+},
+{
+"id":19,
+"name":"Sanguine Regalia",
+"cat":"Classic World Set",
+"items":[
+14372,
+6908,
+6737,
+14374,
+14375,
+6744
+]
+},
+{
+"id":12574,
+"name":"Timely Tourist's Set",
+"cat":"",
+"items":[
+226095,
+226097,
+226092,
+226098,
+226096,
+226093,
+226099,
+226094,
+226050
+]
+},
+{
+"id":241,
+"name":"Sentry's Mail (Recolor)",
+"cat":"Classic World Set",
+"items":[
+15591,
+15598,
+15596,
+15589,
+15590,
+15595
+]
+},
+{
+"id":1358,
+"name":"Wizard Regalia",
+"cat":"Classic World Set",
+"items":[
+90019,
+9941,
+14152
+]
+},
+{
+"id":12547,
+"name":"Death Knight Tier 2 Eternal Armor Set",
+"cat":"",
+"items":[
+225154,
+225156,
+225151,
+225157,
+225155,
+225152,
+225159,
+225153,
+225158
+]
+},
+{
+"id":1849,
+"name":"Shadow Council’s Garb (Mythic Recolor)",
+"cat":"Tier 17 Raid Set",
+"items":[
+115586,
+115589,
+115588,
+113941,
+115587,
+113840,
+113956,
+115585
+]
+},
+{
+"id":630,
+"name":"VanCleef's Battlegear",
+"cat":"Tier 9 Raid Set",
+"items":[
+48218,
+48221,
+48219,
+47107,
+48220,
+47608,
+47151,
+48222
+]
+},
+{
+"id":218,
+"name":"Burnished Mail",
+"cat":"Classic World Set",
+"items":[
+6642,
+23406
+]
+},
+{
+"id":13,
+"name":"Mystic's Regalia",
+"cat":"Classic World Set",
+"items":[
+14369,
+14025,
+14370,
+14364,
+14366,
+14367
+]
+},
+{
+"id":328,
+"name":"Revenant Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+31152,
+31202,
+10169,
+10167,
+31540,
+18383
+]
+},
+{
+"id":2249,
+"name":"Dreadwyrm Battleplate (Mythic Recolor)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138355,
+138361,
+138349,
+140912,
+138358,
+140884,
+140902,
+138352,
+138364
+]
+},
+{
+"id":12554,
+"name":"Paladin Tier 2 Eternal Armor Set",
+"cat":"",
+"items":[
+223601,
+223603,
+223598,
+223604,
+223602,
+223599,
+223606,
+223600,
+223605
+]
+},
+{
+"id":1796,
+"name":"Shadowmoon Regalia",
+"cat":"Garrison Set",
+"items":[
+113801,
+113803,
+113799,
+113797,
+113802,
+113798,
+113804,
+113800
+]
+},
+{
+"id":4,
+"name":"Aboriginal Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+3292,
+3291
+]
+},
+{
+"id":1360,
+"name":"Wizard Regalia (Recolor)",
+"cat":"Classic World Set",
+"items":[
+144274,
+14538,
+21854
+]
+},
+{
+"id":2765,
+"name":"Dark Iron Heritage Armor",
+"cat":"",
+"items":[
+161009,
+161012
+]
+},
+{
+"id":530,
+"name":"Feralheart Raiment",
+"cat":"Dungeon Set 2",
+"items":[
+22109,
+44105,
+22113,
+22106,
+22111,
+22107,
+22108,
+22110
+]
+},
+{
+"id":849,
+"name":"Field Marshal's Battlegear",
+"cat":"Level 60 PvP Epic Set",
+"items":[
+77688,
+77689,
+77687,
+77686,
+77684,
+77685
+]
+},
+{
+"id":457,
+"name":"Terrorblade Battlegear (Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+45523,
+144279,
+45473,
+45829,
+45846,
+45162,
+45108,
+45838
+]
+},
+{
+"id":1187,
+"name":"Revenant Plate (Recolor)",
+"cat":"Classic World Set",
+"items":[
+12405,
+23524,
+20671,
+20662,
+20687,
+18366
+]
+},
+{
+"id":2184,
+"name":"Legacy of Azj'Aqir (Mythic Recolor)",
+"cat":"Tier 19 Raid Set",
+"items":[
+138314,
+138323,
+138320,
+140887,
+138317,
+140914,
+139187,
+138311,
+138373
+]
+},
+{
+"id":886,
+"name":"Assassination Armor",
+"cat":"Dungeon Set 3",
+"items":[
+28414,
+27776,
+28204,
+29247,
+27908,
+27509
+]
+},
+{
+"id":888,
+"name":"Cadaverous Garb",
+"cat":"Classic Dungeon Set",
+"items":[
+14637,
+14636,
+14638,
+14641,
+14640
+]
+},
+{
+"id":895,
+"name":"Stormshroud Armor",
+"cat":"Classic World Set",
+"items":[
+44103,
+19834,
+15057,
+23073,
+19836,
+21278
+]
+},
+{
+"id":225,
+"name":"Sentry's Mail",
+"cat":"Classic World Set",
+"items":[
+15524,
+15528,
+15529,
+15525,
+15532,
+15527
+]
+},
+{
+"id":1119,
+"name":"Darkruned Plate",
+"cat":"Tier 8 Raid Set",
+"items":[
+45320,
+45225,
+45241,
+137077,
+45599,
+132448,
+45481
+]
+},
+{
+"id":2401,
+"name":"Demonbane Armor (Mythic Recolor)",
+"cat":"Tier 20 Raid Set",
+"items":[
+147130,
+147132,
+147127,
+147347,
+147131,
+147029,
+147129,
+147128
+]
+},
+{
+"id":427,
+"name":"Scourgestalker Battlegear (Recolor)",
+"cat":"Tier 8 Raid Set",
+"items":[
+45610,
+45227,
+45524,
+45553,
+45504,
+45562,
+45454,
+45109
+]
+}
+]
+}
