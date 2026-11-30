@@ -53,11 +53,13 @@ class M2Preferences(AddonPreferences):
                     "add-on (tools/AssetLibrary-Setup.blend)")
 
     def draw(self, context):
+        from . import listfile_update
         col = self.layout.column()
         box = col.box()
         box.label(text="Game data", icon="FILE_FOLDER")
         box.prop(self, "game_path")
         box.prop(self, "listfile")
+        listfile_update.draw(box, self)
         box.label(text="Model import: texture next to the .m2 (and in folders above it) "
                        "first, then the Game Export Folder.", icon="INFO")
         box = col.box()
