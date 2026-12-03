@@ -7,6 +7,7 @@ from .reader import BinaryReader, scan_chunks
 from .model import (M2Bone, M2Sequence, M2Attachment, M2AnimTrack, M2Model,
                     repair_zero_blend_times)
 from . import anim_data
+from . import anim_files
 
 # Modern struct sizes (the .skel format is Legion+, always modern).
 _SEQUENCE_SIZE = 64
@@ -102,7 +103,11 @@ def load_skel(skel_path, model, name_base):
     with open(skel_path, "rb") as f:
         data = f.read()
     chunks = scan_chunks(data)
-    loader = anim_data.AnimLoader(name_base)
+    afid = b""
+    if b"AFID" in chunks:
+        off, size = chunks[b"AFID"]
+        afid = data[off:off + size]
+    loader = anim_data.AnimLoader(name_base, anim_files.parse_afid(afid))
 
     # Raw SKL1 / SKPD / BFID, kept so an allied-race export can write them back.
     model.skel_chunks = {}
@@ -129,6 +134,7 @@ def load_skel(skel_path, model, name_base):
         model.bones = _read_bones(r, a_bones, model.sequences, loader)
         # Populate key_bone_lookup from .skel. Without this, the character
         model.key_bone_lookup = a_kbl.read_u16(r)
+        loader.report()
 
     r = _chunk_reader(data, chunks, b"SKA1")
     if r is not None:
