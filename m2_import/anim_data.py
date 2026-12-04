@@ -1,7 +1,8 @@
 """Animation track decoding, shared by the in-``.m2`` and ``.skel`` paths."""
 
-import os
+import struct
 
+from . import anim_files
 from .reader import BinaryReader, decompress_quat, scan_chunks
 from .model import M2AnimTrack
 
@@ -54,12 +55,38 @@ def read_track(reader, legacy, read_value, sequences, anim_loader):
         if src is None:
             timelines.append([])               # missing .anim -> no keyframes
             continue
-        times = outer_times[i].read_u32(src)
-        values = outer_values[i].read(src, read_value)
+        if not external:
+            times = outer_times[i].read_u32(src)
+            values = outer_values[i].read(src, read_value)
+        else:
+            # The file can belong to another version of the model.
+            try:
+                times = outer_times[i].read_u32(src)
+                values = outer_values[i].read(src, read_value)
+                fits = _times_fit(times, len(values), seq.duration)
+            except (struct.error, ValueError, IndexError, OverflowError):
+                fits = False
+            if not fits:
+                anim_loader.reject(seq)
+                timelines.append([])
+                continue
+            anim_loader.used(seq, timelines, i)
         n = min(len(times), len(values))
         timelines.append(list(zip(times[:n], values[:n])))
     t.timelines = timelines
     return t
+
+
+def _times_fit(times, value_count, duration):
+    """True if key times read from a ``.anim`` file are possible for a sequence."""
+    if len(times) != value_count:
+        return False
+    last = 0
+    for time in times:
+        if time < last:
+            return False
+        last = time
+    return last <= duration
 
 
 def track_to_json(track):
@@ -96,9 +123,13 @@ def track_from_json(d):
 class AnimLoader:
     """Resolve a non-resident sequence to a reader over its ``.anim`` bone data."""
 
-    def __init__(self, name_base):
-        self.name_base = name_base
+    def __init__(self, name_base, afid=None):
+        self.finder = anim_files.AnimFinder(name_base, afid)
         self.cache = {}
+        self.loaded = 0
+        self.missing = []
+        self.mismatched = []
+        self._used = {}       # key -> [(timelines, index)] filled from its file
 
     def __call__(self, seq):
         key = (seq.id, seq.variation_index)
@@ -106,11 +137,29 @@ class AnimLoader:
             return self.cache[key]
         reader = self._load(seq)
         self.cache[key] = reader
+        if reader is None:
+            self.missing.append("%d-%d" % key)
+        else:
+            self.loaded += 1
         return reader
 
+    def used(self, seq, timelines, index):
+        """Record a timeline that was read from the file of ``seq``."""
+        self._used.setdefault((seq.id, seq.variation_index), []).append(
+            (timelines, index))
+
+    def reject(self, seq):
+        """The file does not match the model: leave the whole sequence empty."""
+        key = (seq.id, seq.variation_index)
+        for timelines, index in self._used.pop(key, ()):
+            timelines[index] = []
+        self.cache[key] = None
+        self.loaded -= 1
+        self.mismatched.append("%d-%d" % key)
+
     def _load(self, seq):
-        path = "%s%04d-%02d.anim" % (self.name_base, seq.id, seq.variation_index)
-        if not os.path.isfile(path):
+        path = self.finder.find(seq)
+        if path is None:
             return None
         try:
             with open(path, "rb") as f:
@@ -125,3 +174,16 @@ class AnimLoader:
             elif b"AFM2" in ch:      # old converted: bones inside AFM2
                 base = ch[b"AFM2"][0]
         return BinaryReader(data, base=base)
+
+    def report(self):
+        """Print how many ``.anim`` files the import found."""
+        if not self.cache:
+            return
+        print("[M2] .anim files: %d loaded, %d not found, %d do not match the model"
+              % (self.loaded, len(self.missing), len(self.mismatched)))
+        if self.missing:
+            print("[M2]   not found (id-variation): %s" % ", ".join(self.missing))
+        if self.mismatched:
+            print("[M2]   WARNING: these animations stay empty, because the .anim file "
+                  "does not match the model (id-variation): %s"
+                  % ", ".join(self.mismatched))

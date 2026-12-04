@@ -2,6 +2,8 @@
 
 from .reader import BinaryReader
 from . import versions
+from . import anim_files
+from . import anim_restore
 from .parser_vanilla import VanillaParser
 from .parser_bc import TBCParser
 from .parser_wrath import WrathParser
@@ -72,6 +74,16 @@ def make_parser(data: bytes, expansion: str = "AUTO"):
 
 
 def load_model(m2_path: str, expansion: str = "AUTO"):
+    anim_files.clear_cache()
+    model = _parse_file(m2_path, expansion)
+    try:
+        anim_restore.restore(model, m2_path, _parse_file)
+    except Exception as exc:  # noqa: BLE001 - never sink the import
+        print("[M2] warning: animation restore failed: %r" % exc)
+    return model
+
+
+def _parse_file(m2_path: str, expansion: str = "AUTO"):
     with open(m2_path, "rb") as f:
         data = f.read()
     parser = make_parser(data, expansion)

@@ -9,6 +9,7 @@ from .model import (
 )
 from . import skin as skin_mod
 from . import anim_data
+from . import anim_files
 from . import skel as skel_mod
 
 
@@ -350,12 +351,19 @@ class BaseM2Parser:
         path = self.model.source_path
         if path:
             name_base = path[:-3] if path.lower().endswith(".m2") else path
-            self._anim_loader = anim_data.AnimLoader(name_base)
+            self._anim_loader = anim_data.AnimLoader(
+                name_base, anim_files.parse_afid(self.anim_file_ids()))
         self.read_bones(arrays["bones"])
         try:
             self.read_render_arrays()
         except Exception as exc:  # noqa: BLE001
             print("[M2] warning: colour/weight/transform parse failed: %r" % exc)
+        if self._anim_loader is not None:
+            self._anim_loader.report()
+
+    def anim_file_ids(self):
+        """Raw AFID chunk body; flat (pre-Legion) files have none."""
+        return b""
 
     def read_render_arrays(self):
         """Read the colour / texture-weight / texture-transform animation arrays."""

@@ -24,6 +24,10 @@ class LegionParser(BaseM2Parser):
         self._apply_txid()
         self._capture_chunks()
 
+    def anim_file_ids(self):
+        offset, size = self.chunks.get("AFID", (0, 0))
+        return self.data[offset:offset + size]
+
     def _capture_chunks(self):
         """Preserve auxiliary chunks + SFID so a retail export can reproduce them."""
         for name, (offset, size) in self.chunks.items():
