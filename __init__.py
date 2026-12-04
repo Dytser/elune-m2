@@ -154,10 +154,16 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
                     "so triggers (sheathe, footsteps, cast, breath) fire in-game",
         default=True,
     )
-    anim_fps: bpy.props.IntProperty(
+    anim_fps: EnumProperty(
         name="Animation FPS",
-        description="Frames per second used to convert millisecond keyframe times",
-        default=30, min=1, max=240,
+        description="Frame rate of the scene and of the imported keyframes. The "
+                    "animation speed is the same for each choice",
+        items=[
+            ("30", "30 fps", "The frame rate of the original keyframes"),
+            ("60", "60 fps", "Two frames for each original frame"),
+            ("120", "120 fps", "Four frames for each original frame"),
+        ],
+        default="30",
     )
     max_animations: bpy.props.IntProperty(
         name="Max Animations",
@@ -289,7 +295,7 @@ class IMPORT_SCENE_OT_wow_m2(Operator, ImportHelper):
                     import_animations=self.import_animations,
                     import_attachments=self.import_attachments,
                     import_cameras=self.import_cameras,
-                    fps=self.anim_fps,
+                    fps=int(self.anim_fps),
                     max_animations=self.max_animations,
                     collection=context.scene.collection,
                     bone_tilt=self.bone_tilt,
@@ -469,6 +475,21 @@ def _model_objects(objects):
     """Scene objects minus the physics rig, which must not become geometry."""
     from .m2_import import phys_rig
     return [o for o in objects if not phys_rig.is_rig_object(o)]
+
+
+def _export_blocker(objects):
+    """Why these objects must not be exported, or "" when they can be."""
+    from .m2_import import bone_names
+    # The writers use the first armature, so that one must be the WoW rig.
+    arm = next((o for o in objects if o.type == "ARMATURE"), None)
+    if arm is None:
+        return "There is no armature. Import an M2 first, or include its armature."
+    if not any(bone_names.INDEX_PROP in b or "m2_key_bone_id" in b
+               for b in arm.data.bones):
+        return "The armature '%s' is not a WoW rig (no M2 bone data)." % arm.name
+    if not any(o.type == "MESH" and len(o.data.vertices) for o in objects):
+        return "There is no mesh to export."
+    return ""
 
 
 class EXPORT_SCENE_OT_wow_m2(Operator, ExportHelper):
@@ -705,6 +726,11 @@ class EXPORT_SCENE_OT_wow_m2(Operator, ExportHelper):
         objects = _model_objects(context.selected_objects if self.selected_only
                                  else list(context.scene.objects))
         chunked = self.container == "CHUNKED"
+        problem = _export_blocker(objects)
+        if problem:
+            # Stop before any file is opened: a bad export destroys the target.
+            self.report({"ERROR"}, "Export stopped, no file was written. " + problem)
+            return {"CANCELLED"}
         try:
             print("[M2] exporting %s (%s)" % (self.filepath, self.container), flush=True)
 

@@ -7,6 +7,8 @@ from bpy.props import (
 )
 from bpy.types import Panel, Operator, PropertyGroup
 
+from . import anim_sync
+
 
 # ---------------------------------------------------------------------------
 TEXTURE_TYPE_ITEMS = [
@@ -910,6 +912,7 @@ class VIEW3D_PT_m2_action(_M2PanelBase, Panel):
 
     def draw(self, context):
         layout = self.layout
+        layout.operator("m2.anim_sync", icon="FILE_REFRESH")
         act = _active_action(context.active_object)
         if act is None:
             layout.label(text="No active action on the selected object.")
@@ -1304,7 +1307,7 @@ _classes = (
     VIEW3D_PT_m2_bone_adjust,
     VIEW3D_PT_m2_action,
     VIEW3D_PT_m2_geoset,
-)
+) + anim_sync.classes
 
 
 _MSGBUS_OWNER = object()
