@@ -17,6 +17,7 @@ saved as a PNG next to the source BLP, so the next import finds that PNG first.
 Everything outside :class:`TextureContext.apply` works without Blender.
 """
 
+import json
 import os
 import re
 import struct
@@ -253,6 +254,7 @@ class TextureContext:
         self.m2_dir = m2_dir
         self.m2_path = os.path.abspath(m2_path) if m2_path else ""
         self._runtime_cache = {}    # texture type -> file or None
+        self._manifest = None       # FileDataID -> (folder, file stem), read on demand
         self.texture_root = texture_root or ""
         # The model's own folder and every folder above it come first, so a texture edited
         # next to the .m2 wins; the game export folder is the fallback.
@@ -298,6 +300,38 @@ class TextureContext:
                 hit = self.fs.find(root, "%d%s" % (fid, ext))
                 if hit:
                     return hit
+        return self._by_manifest(fid)
+
+    def _by_manifest(self, fid):
+        """The file that wow.export's <model>.manifest.json lists for ``fid``."""
+        if self._manifest is None:
+            self._manifest = {}
+            stem = os.path.splitext(os.path.basename(self.m2_path))[0]
+            folders = [self.m2_dir] if self.m2_dir else []
+            race, gender = self._race_gender()
+            if race and self.texture_root:
+                d = self.fs.find_dir(self.texture_root,
+                                     "Character/%s/%s" % (race, gender))
+                if d:
+                    folders.append(d)
+            for folder in folders:
+                path = self.fs.find(folder, stem + ".manifest.json")
+                if not path:
+                    continue
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        for entry in json.load(f).get("textures", []):
+                            name = os.path.splitext(entry["file"])[0]
+                            self._manifest.setdefault(int(entry["fileDataID"]),
+                                                      (folder, name))
+                except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                    self.log("could not read %s: %s" % (path, exc))
+        if fid in self._manifest:
+            folder, name = self._manifest[fid]
+            for ext in IMAGE_EXTS:
+                hit = self.fs.find(folder, name + ext)
+                if hit:
+                    return hit
         return None
 
     def _race_gender(self):
@@ -314,8 +348,9 @@ class TextureContext:
     # The numbers may be followed by a suffix (Skin00_08_hd.blp), so match up to the extension.
     _TAIL = r"(\d+)_(\d+)(?:_[a-z0-9]+)*\."
     _RUNTIME_KINDS = {
-        1: (r"skin" + _TAIL, ("extra", "naked")),
-        6: (r"hair" + _TAIL, ("facial",)),
+        # Newer exports name some of them <race><gender>_skin_color_<FileDataID>.
+        1: (r"skin(?:_color_(\d+)\.|" + _TAIL + ")", ("extra", "naked")),
+        6: (r"hair(?:_color_(\d+)\.|" + _TAIL + ")", ("facial",)),
         7: (r"(?:facial|beard)\w*?" + _TAIL, ()),
         8: (r"skinextra" + _TAIL, ()),
         19: (r"eyes?" + _TAIL, ("glow", "reflect")),
@@ -361,7 +396,8 @@ class TextureContext:
                 if not m or ext not in IMAGE_EXTS or any(r in low for r in reject):
                     continue
                 same = squash(low).startswith(squash(m2stem)) or bool(prefix and squash(low).startswith(prefix))
-                key = (fi, not same, IMAGE_EXTS.index(ext), int(m.group(1)), int(m.group(2)))
+                numbers = tuple(int(g) for g in m.groups() if g)
+                key = (fi, not same, IMAGE_EXTS.index(ext), numbers)
                 if best is None or key < best[0]:
                     best = (key, os.path.join(folder, name))
         if best:
