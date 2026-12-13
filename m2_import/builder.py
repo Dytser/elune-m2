@@ -673,6 +673,55 @@ def _group_geosets(objs, parent, hide=True):
     return hidden
 
 
+def _collapse_outliner():
+    """Schedule the outliner collapse. The outliner builds its rows when it
+    redraws, so the new collections do not exist there until after the import
+    operator returns. A timer runs the collapse after that redraw."""
+    wm = bpy.context.window_manager
+    if wm is None or bpy.app.background:
+        return
+    for win in wm.windows:
+        for area in win.screen.areas:
+            if area.type == 'OUTLINER':
+                area.tag_redraw()
+    _COLLAPSE_RUNS[0] = 0
+    bpy.app.timers.register(_collapse_outliner_now, first_interval=0.5)
+
+
+_COLLAPSE_RUNS = [0]
+
+
+def _collapse_outliner_now():
+    """Collapse every outliner row. The user opens Core Model by hand."""
+    wm = bpy.context.window_manager
+    if wm is None:
+        return None
+    n_areas = 0
+    try:
+        for win in wm.windows:
+            for area in win.screen.areas:
+                if area.type != 'OUTLINER':
+                    continue
+                region = next((r for r in area.regions if r.type == 'WINDOW'), None)
+                if region is None:
+                    continue
+                n_areas += 1
+                with bpy.context.temp_override(window=win, area=area, region=region,
+                                               space_data=area.spaces.active):
+                    res = [bpy.ops.outliner.show_one_level(open=False)
+                           for _ in range(8)]
+                _log("outliner collapse: %s" % ", ".join(sorted(set(
+                    r for rr in res for r in rr))))
+                area.tag_redraw()
+    except Exception as e:  # cosmetic only; never fail an import
+        _log("outliner collapse skipped: %s" % e)
+    if not n_areas:
+        _log("outliner collapse: no outliner area found")
+    # Run a second pass later, in case the outliner had not built its rows yet.
+    _COLLAPSE_RUNS[0] += 1
+    return 1.5 if _COLLAPSE_RUNS[0] < 2 else None
+
+
 def _collect_helpers(parent, keep, show):
     """Move every non-mesh helper (attachment/event empties, cameras and their
     rigs, bounding boxes) into a "Helpers" collection, hidden unless ``show``."""
@@ -904,6 +953,8 @@ def build(model, *, import_armature=True, mirror_x=False,
     elif root is not None:
         root.select_set(True)
         bpy.context.view_layer.objects.active = root
+
+    _collapse_outliner()
 
     if wm is not None:
         wm.progress_end()
