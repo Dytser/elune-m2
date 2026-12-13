@@ -40,6 +40,11 @@ class M2PhysicsProps(PropertyGroup):
         description="Radius for new bodies. 0 = pick one from the bone's length")
     joint_type: EnumProperty(name="Joint", items=phys_rig.JOINT_TYPE_ITEMS, default="SHOULDER",
                              description="Joint type used by Connect Selected")
+    loop_preview: BoolProperty(
+        name="Loop Animation", default=True,
+        description="Keep the physics running while the animation repeats, so a short "
+                    "clip such as a walk or run never restarts the simulation. Swap the "
+                    "action during the preview to try another animation")
     self_collision: BoolProperty(
         name="Bodies Collide With Each Other", default=False,
         description="Let simulated bodies hit one another in the preview. Off, they only "
@@ -218,10 +223,14 @@ def _make_bone_body(context, coll, arm, bone, body_type, kind, radius, preferred
     fit = _fit_to_mesh(arm, bone, unit)
     if fit is not None and not is_chain:
         centre, axis, half_len, r = fit
-        unit = axis
         r = radius or props_scene.radius or r
         local_c = centre - head
-        if kind == "SPHERE" or (kind == "CAPSULE" and half_len < 1.2 * r):
+        round_shape = kind == "SPHERE" or (kind == "CAPSULE" and half_len < 1.2 * r)
+        if not round_shape:
+            # A round shape has no real long axis, so the fitted one is noise:
+            # keep the bone's direction, which mirrors cleanly left to right.
+            unit = axis
+        if round_shape:
             phys_rig.add_shape(obj, "SPHERE", p1=local_c, radius=max(r, half_len * 0.8))
         elif kind == "CAPSULE":
             phys_rig.add_shape(obj, "CAPSULE", p1=local_c - axis * (half_len - r),
@@ -320,6 +329,60 @@ def _previewing(arm) -> bool:
         return False
     return any(c.name == phys_rig.FOLLOW_CONSTRAINT
                for pb in arm.pose.bones for c in pb.constraints)
+
+
+def _rig_of(obj):
+    return next((c for c in obj.users_collection if c.m2_phys_rig.is_rig), None)
+
+
+def _group_for(context):
+    """(body, joint) of the physics bone the selection points at: a body, the
+    joint that drives it, or the active pose bone. Either part can be None."""
+    active = context.active_object
+    body = joint = None
+    if phys_rig.is_body(active):
+        body = active
+    elif phys_rig.is_joint(active):
+        joint = active
+        child = joint.m2_phys_joint.body_b
+        body = child if phys_rig.is_body(child) else None
+    elif context.mode == "POSE" and context.active_pose_bone is not None:
+        coll = phys_rig.find_rig(context)
+        if coll is not None:
+            body = phys_rig.body_for_bone(coll, context.active_pose_bone.name)
+    if body is not None and joint is None:
+        coll = _rig_of(body)
+        if coll is not None:
+            joint = next((j for j in phys_rig.joints_of(coll, body)
+                          if j.m2_phys_joint.body_b == body), None)
+    return body, joint
+
+
+_SIDE_SWAPS = (("_L", "_R"), (".L", ".R"), ("_l", "_r"), (".l", ".r"),
+               ("Left", "Right"), ("left", "right"), ("L_", "R_"), ("l_", "r_"),
+               ("L.", "R."), ("l.", "r."))
+
+
+def _mirror_bone_name(arm, name):
+    """The bone on the other side of the model: a left/right name swap first,
+    then the bone whose head sits at the mirrored position."""
+    bones = arm.data.bones
+    for a, b in _SIDE_SWAPS:
+        for x, y in ((a, b), (b, a)):
+            if x in name:
+                cand = name.replace(x, y, 1)
+                if cand != name and cand in bones:
+                    return cand
+    bone = bones.get(name)
+    if bone is None or abs(bone.head_local.x) < 1e-3:
+        return None
+    target = Vector((-bone.head_local.x, bone.head_local.y, bone.head_local.z))
+    best, best_d = None, 0.02
+    for other in bones:
+        d = (other.head_local - target).length
+        if other.name != name and d < best_d:
+            best, best_d = other.name, d
+    return best
 
 
 # ---------------------------------------------------------------------------
@@ -449,6 +512,128 @@ class M2PHYS_OT_connect(Operator):
                      context.scene.m2_physics.joint_type,
                      z_axis=z_axis if z_axis.length > 1e-5 else None)
             _refresh(context, coll)
+        return {"FINISHED"}
+
+
+_MIRROR_X = Matrix.Diagonal((-1.0, 1.0, 1.0, 1.0))
+_MIRROR_BODY_VALUES = ("drag", "unk0", "x1c", "unk1", "x28")
+_MIRROR_SHAPE_VALUES = ("radius", "half_extents", "friction", "restitution", "density")
+_MIRROR_JOINT_VALUES = (
+    "joint_type", "lower_twist", "upper_twist", "cone_angle", "max_motor_torque",
+    "motor_mode", "motor_frequency_hz", "motor_damping_ratio", "friction_torque",
+    "angular_frequency_hz", "angular_damping_ratio", "linear_frequency_hz",
+    "linear_damping_ratio", "lower_limit", "upper_limit", "distance_factor")
+
+
+class M2PHYS_OT_mirror(Operator):
+    """Copy the active body (shapes, settings and joint) onto the other selected
+    body, flipped left to right across the armature's X axis. Run it again after
+    you change the active body to update the other side"""
+    bl_idname = "m2phys.mirror"
+    bl_label = "Mirror Physics"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return _group_for(context)[0] is not None
+
+    def execute(self, context):
+        bodies = [o for o in context.selected_objects if phys_rig.is_body(o)]
+        active = context.active_object
+        dst = None
+        if len(bodies) == 2 and phys_rig.is_body(active):     # an explicit pair
+            src = active
+            dst = next(o for o in bodies if o != src)
+        else:
+            src = _group_for(context)[0]
+        if src is None:
+            return {"CANCELLED"}
+        coll = _rig_of(src)
+        arm = coll.m2_phys_rig.armature if coll is not None else None
+        if arm is None:
+            self.report({"ERROR"}, "The rig has no armature.")
+            return {"CANCELLED"}
+        if dst is None:
+            other = _mirror_bone_name(arm, src.m2_phys_body.bone)
+            dst = phys_rig.body_for_bone(coll, other) if other else None
+            if dst is None:
+                self.report({"ERROR"}, "No mirrored physics body for bone '%s'%s. Build one on "
+                            "the other side, or select both bodies." % (
+                                src.m2_phys_body.bone,
+                                " (looked for '%s')" % other if other else ""))
+                return {"CANCELLED"}
+        if coll not in dst.users_collection:
+            self.report({"ERROR"}, "Both bodies must belong to the same rig.")
+            return {"CANCELLED"}
+        if dst.m2_phys_body.body_type == "ROOT" or src.m2_phys_body.body_type == "ROOT":
+            self.report({"ERROR"}, "A Root Anchor has no mirror.")
+            return {"CANCELLED"}
+        skipped = 0
+        with _object_mode(context):
+            _begin_edit(context, coll)
+            return self._mirror(context, coll, arm, src, dst, skipped)
+
+    def _mirror(self, context, coll, arm, src, dst, skipped):
+        with at_rest(context):
+            arm_w = arm.matrix_world
+            arm_inv = arm_w.inverted()
+            frame_s = phys_rig.body_frame_world(src)
+            frame_t = phys_rig.body_frame_world(dst)
+            frame_t_inv = frame_t.inverted()
+
+            def point(p):
+                a = arm_inv @ (frame_s @ Vector(p))
+                a.x = -a.x
+                return frame_t_inv @ (arm_w @ a)
+
+            def axes(values):
+                rot = phys_rig.mat3x4_to_matrix(list(values) + [0.0, 0.0, 0.0])
+                world = frame_s @ rot
+                flipped = arm_w @ (_MIRROR_X @ (arm_inv @ world) @ _MIRROR_X)
+                out = frame_t_inv @ flipped
+                return phys_rig.matrix_to_mat3x4(out)[0:9]
+
+            with phys_rig.suppress_updates():
+                for key in _MIRROR_BODY_VALUES:
+                    setattr(dst.m2_phys_body, key, getattr(src.m2_phys_body, key))
+                if src.m2_phys_body.body_type != "ROOT":
+                    dst.m2_phys_body.body_type = src.m2_phys_body.body_type
+                dst.m2_phys_body.shapes.clear()
+                for s in src.m2_phys_body.shapes:
+                    if s.kind not in ("CAPSULE", "SPHERE", "BOX"):
+                        skipped += 1          # polytopes cannot be flipped
+                        continue
+                    values = {k: getattr(s, k) for k in _MIRROR_SHAPE_VALUES}
+                    values["half_extents"] = tuple(s.half_extents)
+                    shape = phys_rig.add_shape(dst, s.kind, **values)
+                    shape.p1 = point(s.p1)
+                    shape.p2 = point(s.p2)
+                    if s.kind == "BOX":
+                        shape.box_axes = axes(s.box_axes)
+            phys_rig.rebuild_body(context, dst)
+
+            joint_s = next((j for j in phys_rig.joints_of(coll, src)
+                            if j.m2_phys_joint.body_b == src), None)
+            joint_t = next((j for j in phys_rig.joints_of(coll, dst)
+                            if j.m2_phys_joint.body_b == dst), None)
+            if joint_s is not None and joint_t is not None:
+                with phys_rig.suppress_updates():
+                    for key in _MIRROR_JOINT_VALUES:
+                        setattr(joint_t.m2_phys_joint, key, getattr(joint_s.m2_phys_joint, key))
+                    joint_t.m2_phys_joint.has_file_frames = False
+                # Rest matrices, not matrix_world: the world matrix includes the
+                # pose the armature has on the current frame.
+                phys_rig.set_rest_world(joint_t, arm_w @ (
+                    _MIRROR_X @ (arm_inv @ phys_rig.rest_world(joint_s)) @ _MIRROR_X))
+            for j in phys_rig.rig_joints(coll):
+                phys_rig.sync_constraint(context, j)
+            _refresh(context, coll)
+        msg = "Mirrored %s onto %s" % (src.name, dst.name)
+        if joint_s is None or joint_t is None:
+            msg += ". No joint copied: both bodies need a joint where they are the child"
+        if skipped:
+            msg += ". %d polytope shape(s) skipped" % skipped
+        self.report({"WARNING"} if (skipped or joint_s is None or joint_t is None) else {"INFO"}, msg)
         return {"FINISHED"}
 
 
@@ -692,6 +877,8 @@ class M2PHYS_OT_preview_start(Operator):
             obj.hide_viewport = False
         phys_rig.apply_self_collision(coll, context.scene.m2_physics.self_collision)
         phys_rig.sanitize_constraints(context.scene, context.view_layer)
+        if context.scene.m2_physics.loop_preview:
+            phys_rig.loop_animation(context.scene, arm)
         phys_rig.reset_simulation(context)
         wired = phys_rig.wire_follow(coll)
         try:
@@ -813,24 +1000,25 @@ class VIEW3D_PT_m2_physics(Panel):
     def draw(self, context):
         layout = self.layout
         scene_props = context.scene.m2_physics
-        active = context.active_object
         coll = phys_rig.find_rig(context)
+        body, joint = _group_for(context)
 
-        self._draw_status(layout, context, coll)
-        if phys_rig.is_body(active):
-            self._draw_body(layout, context, active)
-        elif phys_rig.is_joint(active):
-            self._draw_joint(layout, active)
-        self._draw_build(layout, context, scene_props)
-        if coll is not None:
+        if coll is None:
+            self._draw_no_rig(layout)
+        else:
             self._draw_preview(layout, context, coll, scene_props)
-            self._draw_files(layout, coll)
+        if body is not None or joint is not None:
+            self._draw_settings(layout, body, joint)
+            if phys_rig.is_body(context.active_object):
+                self._draw_body(layout, context.active_object)
+            elif phys_rig.is_joint(context.active_object):
+                self._draw_joint(layout, context.active_object)
+        self._draw_build(layout, context, scene_props)
 
     # -- sections ----------------------------------------------------------
 
-    def _draw_status(self, layout, context, coll):
+    def _draw_no_rig(self, layout):
         box = layout.box()
-        rigs = phys_rig.rig_collections()
         legacy = [c for c in bpy.data.collections
                   if c.name.endswith(phys_rig.COLLECTION_SUFFIX) and not c.m2_phys_rig.is_rig
                   and any(o.rigid_body is not None for o in c.objects)]
@@ -839,22 +1027,59 @@ class VIEW3D_PT_m2_physics(Panel):
             col.label(text="Old-format rig: %s" % legacy[0].name, icon="ERROR")
             col.label(text="Made by an earlier version. Delete it and")
             col.label(text="re-import the physics, or rebuild it here.")
-        if not rigs:
-            box.label(text="No physics rig in this scene", icon="INFO")
-            box.operator("m2phys.import_phys", icon="IMPORT")
-            return
-        for rig in rigs:
+        box.label(text="No physics rig in this scene", icon="INFO")
+        box.operator("m2phys.import_phys", icon="IMPORT")
+
+    def _draw_preview(self, layout, context, coll, scene_props):
+        box = layout.box()
+        for rig in phys_rig.rig_collections():
             row = box.row(align=True)
             row.label(text="%s: %d bodies, %d joints"
                       % (rig.name, len(phys_rig.rig_bodies(rig)), len(phys_rig.rig_joints(rig))),
                       icon="RIGID_BODY" if rig == coll else "DOT")
             row.operator("m2phys.select_rig", text="", icon="RESTRICT_SELECT_OFF"
                          ).collection_name = rig.name
+        if _previewing(coll.m2_phys_rig.armature):
+            box.operator("m2phys.preview_stop", icon="PAUSE", depress=True)
+            box.label(text="Stop the preview before editing the rig.", icon="INFO")
+        else:
+            box.operator("m2phys.preview_start", icon="PLAY")
+        box.prop(scene_props, "loop_preview")
+        box.prop(scene_props, "self_collision")
+        rbw = context.scene.rigidbody_world
+        if rbw is not None:
+            col = box.column(align=True)
+            if hasattr(rbw, "substeps_per_frame"):
+                col.prop(rbw, "substeps_per_frame", text="Substeps")
+            col.prop(rbw, "solver_iterations", text="Solver Iterations")
 
-    def _draw_body(self, layout, context, obj):
+    def _draw_settings(self, layout, body, joint):
+        """Everything that tunes one physics bone, whichever part is selected."""
+        box = layout.box()
+        bp = body.m2_phys_body if body is not None else None
+        jp = joint.m2_phys_joint if joint is not None else None
+        row = box.row(align=True)
+        row.label(text=(bp.bone if bp is not None and bp.bone else (body or joint).name),
+                  icon="RIGID_BODY")
+        row.operator("m2phys.mirror", text="Mirror", icon="MOD_MIRROR")
+        col = box.column(align=True)
+        if bp is not None and bp.body_type == "DYNAMIC":
+            col.prop(bp, "mass")
+            col.prop(bp, "drag")
+        spring = jp is not None and jp.joint_type == "SHOULDER"
+        if spring:
+            col.prop(jp, "motor_damping_ratio", text="Dampening")
+            col.prop(jp, "motor_frequency_hz", text="Stiffness")
+        if bp is not None and len(bp.shapes):
+            col.prop(bp.shapes[0], "friction")
+            col.prop(bp.shapes[0], "restitution", text="Bounce")
+        if spring:
+            col.prop(jp, "motor_mode")
+
+    def _draw_body(self, layout, obj):
         props = obj.m2_phys_body
         box = layout.box()
-        box.label(text=obj.name, icon="RIGID_BODY")
+        box.label(text="Body: %s" % obj.name, icon="MESH_CAPSULE")
         col = box.column(align=True)
         col.prop(props, "body_type")
         arm = phys_rig._rig_armature(obj)
@@ -862,9 +1087,6 @@ class VIEW3D_PT_m2_physics(Panel):
             col.prop_search(props, "bone", arm.data, "bones", text="Bone")
         else:
             col.prop(props, "bone")
-        if props.body_type == "DYNAMIC":
-            col.prop(props, "mass")
-            col.prop(props, "drag")
         row = box.row(align=True)
         row.operator("m2phys.fit_to_bone", icon="BONE_DATA")
         if props.body_type != "ROOT":
@@ -889,18 +1111,19 @@ class VIEW3D_PT_m2_physics(Panel):
                 else:
                     scol.prop(s, "p1", text="Centre")
                     scol.prop(s, "half_extents")
-            mat = sbox.column(align=True)
-            mat.prop(s, "friction")
-            mat.prop(s, "restitution")
             if len(props.shapes) > 1:
+                mat = sbox.column(align=True)
+                mat.prop(s, "friction")
+                mat.prop(s, "restitution", text="Bounce")
                 mat.prop(s, "density")
         box.operator("m2phys.add_shape", icon="ADD")
-        box.label(text="Move, rotate or scale it freely: export bakes that in.", icon="INFO")
+        box.label(text="Scale it in the viewport to resize the shapes.", icon="INFO")
+        self._draw_rig_tools(box)
 
     def _draw_joint(self, layout, empty):
         props = empty.m2_phys_joint
         box = layout.box()
-        box.label(text=empty.name, icon="CONSTRAINT")
+        box.label(text="Joint: %s" % empty.name, icon="CONSTRAINT")
         col = box.column(align=True)
         col.prop(props, "joint_type")
         col.prop(props, "body_a")
@@ -911,10 +1134,6 @@ class VIEW3D_PT_m2_physics(Panel):
             col.prop(props, "cone_angle")
             col.prop(props, "lower_twist")
             col.prop(props, "upper_twist")
-            col.separator()
-            col.prop(props, "motor_frequency_hz")
-            col.prop(props, "motor_damping_ratio")
-            col.prop(props, "motor_mode")
         elif kind == "SPHERICAL":
             col.prop(props, "friction_torque")
         elif kind == "WELD":
@@ -936,51 +1155,51 @@ class VIEW3D_PT_m2_physics(Panel):
         if kind == "WELD":
             box.label(text="Welds did not work on a player model in game.", icon="ERROR")
             box.label(text="Use Shoulder with Stiffness instead.")
+        self._draw_rig_tools(box)
+
+    def _draw_rig_tools(self, box):
+        row = box.row(align=True)
+        row.operator("m2phys.connect", icon="LINKED")
+        row.operator("m2phys.delete", icon="TRASH")
 
     def _draw_build(self, layout, context, scene_props):
         box = layout.box()
+        if context.mode != "POSE" or not context.selected_pose_bones:
+            box.label(text="Select bones in Pose Mode to build physics.", icon="INFO")
+            return
         box.label(text="Build", icon="BONE_DATA")
-        if context.mode == "POSE":
-            n = len(context.selected_pose_bones or ())
-            box.label(text="Rig %d selected bone%s as:" % (n, "" if n == 1 else "s"))
-            row = box.row(align=True)
-            row.operator("m2phys.bone_preset", text="Cloth", icon="MOD_CLOTH").preset = "CLOTH"
-            row.operator("m2phys.bone_preset", text="Chain", icon="LINKED").preset = "CHAIN"
-            row.operator("m2phys.bone_preset", text="Jiggle", icon="FORCE_HARMONIC").preset = "JIGGLE"
-            row.operator("m2phys.bone_preset", text="Soft Body", icon="SPHERE").preset = "BODY"
-            row = box.row(align=True)
-            row.operator("m2phys.add_body", text="Add Body", icon="ADD").body_type = "DYNAMIC"
-            row.operator("m2phys.add_body", text="Add Collider", icon="MESH_CAPSULE").body_type = "KINEMATIC"
-        else:
-            box.label(text="Select the armature and enter Pose Mode", icon="INFO")
-            box.label(text="to add bodies to bones.")
+        n = len(context.selected_pose_bones)
+        box.label(text="Rig %d selected bone%s as:" % (n, "" if n == 1 else "s"))
+        row = box.row(align=True)
+        row.operator("m2phys.bone_preset", text="Cloth", icon="MOD_CLOTH").preset = "CLOTH"
+        row.operator("m2phys.bone_preset", text="Chain", icon="LINKED").preset = "CHAIN"
+        row.operator("m2phys.bone_preset", text="Jiggle", icon="FORCE_HARMONIC").preset = "JIGGLE"
+        row.operator("m2phys.bone_preset", text="Soft Body", icon="SPHERE").preset = "BODY"
+        row = box.row(align=True)
+        row.operator("m2phys.add_body", text="Add Body", icon="ADD").body_type = "DYNAMIC"
+        row.operator("m2phys.add_body", text="Add Collider", icon="MESH_CAPSULE").body_type = "KINEMATIC"
         row = box.row(align=True)
         row.prop(scene_props, "shape_kind", text="")
         row.prop(scene_props, "radius")
         row = box.row(align=True)
         row.prop(scene_props, "joint_type", text="")
-        row.operator("m2phys.connect", icon="LINKED")
-        box.operator("m2phys.delete", icon="TRASH")
 
-    def _draw_preview(self, layout, context, coll, scene_props):
-        box = layout.box()
-        box.label(text="Preview", icon="PLAY")
-        if _previewing(coll.m2_phys_rig.armature):
-            box.operator("m2phys.preview_stop", icon="PAUSE", depress=True)
-            box.label(text="Stop the preview before editing the rig.", icon="INFO")
-        else:
-            box.operator("m2phys.preview_start", icon="PLAY")
-        box.prop(scene_props, "self_collision")
-        rbw = context.scene.rigidbody_world
-        if rbw is not None:
-            col = box.column(align=True)
-            if hasattr(rbw, "substeps_per_frame"):
-                col.prop(rbw, "substeps_per_frame", text="Substeps")
-            col.prop(rbw, "solver_iterations", text="Solver Iterations")
 
-    def _draw_files(self, layout, coll):
-        box = layout.box()
-        box.label(text="Export", icon="EXPORT")
+class VIEW3D_PT_m2_physics_export(Panel):
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "M2"
+    bl_label = "Export"
+    bl_parent_id = "VIEW3D_PT_m2_physics"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    @classmethod
+    def poll(cls, context):
+        return phys_rig.find_rig(context) is not None
+
+    def draw(self, context):
+        box = self.layout
+        coll = phys_rig.find_rig(context)
         box.prop(coll.m2_phys_rig, "version", text="Format Version")
         box.operator("m2phys.validate", icon="CHECKMARK")
         row = box.row(align=True)
@@ -996,6 +1215,7 @@ _classes = (
     M2PHYS_OT_bone_preset,
     M2PHYS_OT_add_body,
     M2PHYS_OT_connect,
+    M2PHYS_OT_mirror,
     M2PHYS_OT_set_root,
     M2PHYS_OT_add_shape,
     M2PHYS_OT_remove_shape,
@@ -1009,6 +1229,7 @@ _classes = (
     M2PHYS_OT_export_phys,
     M2PHYS_OT_validate,
     VIEW3D_PT_m2_physics,
+    VIEW3D_PT_m2_physics_export,
 )
 
 

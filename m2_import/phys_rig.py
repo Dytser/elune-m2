@@ -442,7 +442,9 @@ def frame_from_z(z_axis: Vector) -> Matrix:
     if z.length < 1e-8:
         z = Vector((0.0, 0.0, 1.0))
     z.normalize()
-    ref = Vector((1.0, 0.0, 0.0)) if abs(z.x) < 0.9 else Vector((0.0, 1.0, 0.0))
+    # The reference axis lies in the left/right mirror plane, so mirrored Z axes
+    # give mirrored frames (the roll around Z is the same on both sides).
+    ref = Vector((0.0, 0.0, 1.0)) if abs(z.z) < 0.9 else Vector((0.0, 1.0, 0.0))
     y = z.cross(ref).normalized()
     x = y.cross(z).normalized()
     m = Matrix.Identity(3)
@@ -455,6 +457,10 @@ def mat3x4_to_matrix(m) -> Matrix:
     for c in range(3):
         for r in range(3):
             out[r][c] = m[c * 3 + r]
+    # Some files (retail ones too) store all-zero axes. A matrix like that has
+    # no inverse, so treat it as "no rotation".
+    if abs(out.to_3x3().determinant()) < 1e-6:
+        out = Matrix.Identity(4)
     out[0][3], out[1][3], out[2][3] = m[9], m[10], m[11]
     return out
 
@@ -851,14 +857,46 @@ def _limit_angular(con, axis, lower_deg, upper_deg):
     setattr(con, "limit_ang_%s_upper" % axis, math.radians(upper_deg))
 
 
-def _spring_constants(body_b, frequency_hz, damping_ratio, angular=True):
+def body_inertia_about(obj, pivot_world: Vector) -> float:
+    """Approximate moment of inertia of a body about a world point: each shape
+    counts as its own inertia plus mass x distance squared. Mass cancels out of
+    the spring frequency, so shape size changes the swing only through geometry,
+    like the game's engine (which takes inertia from the shapes)."""
+    props = obj.m2_phys_body
+    mw = obj.matrix_world
+    offset = Vector(props.origin_offset)
+    total = 0.0
+    for s in props.shapes:
+        m = s.density * shape_volume(s)
+        if s.kind == "CAPSULE":
+            centre = (Vector(s.p1) + Vector(s.p2)) * 0.5
+            length = (Vector(s.p2) - Vector(s.p1)).length
+            own = 0.4 * s.radius ** 2 + length ** 2 / 12.0
+        elif s.kind == "SPHERE":
+            centre = Vector(s.p1)
+            own = 0.4 * s.radius ** 2
+        elif s.kind == "BOX":
+            centre = Vector(s.p1)
+            h = s.half_extents
+            own = 2.0 * (h[0] ** 2 + h[1] ** 2 + h[2] ** 2) / 9.0
+        else:
+            centre, own = Vector(s.p1), 0.0
+        world = mw @ (centre - offset)
+        total += m * ((world - pivot_world).length_squared + own)
+    return total
+
+
+def _spring_constants(body_b, frequency_hz, damping_ratio, angular=True, pivot_world=None):
     """Spring stiffness / damping that give body B the requested natural
     frequency about the joint."""
     mass = max(body_mass(body_b), 1e-4) if body_b is not None else 1.0
     inertia = mass
     if angular:
-        reach = body_extent(body_b) if body_b is not None else 0.1
-        inertia = mass * reach * reach / 3.0
+        if body_b is not None and pivot_world is not None and body_b.m2_phys_body.shapes:
+            inertia = max(body_inertia_about(body_b, pivot_world), 1e-9)
+        else:
+            reach = body_extent(body_b) if body_b is not None else 0.1
+            inertia = mass * reach * reach / 3.0
     omega = 2.0 * math.pi * frequency_hz
     stiffness = inertia * omega * omega
     damping = 2.0 * damping_ratio * math.sqrt(max(stiffness * inertia, 0.0))
@@ -902,7 +940,8 @@ def sync_constraint(context, empty):
             if hasattr(con, "spring_type"):
                 con.spring_type = "SPRING2"
             k, c = _spring_constants(props.body_b, props.motor_frequency_hz,
-                                     props.motor_damping_ratio)
+                                     props.motor_damping_ratio,
+                                     pivot_world=empty.matrix_world.translation.copy())
             for axis in "xyz":
                 setattr(con, "use_spring_" + axis, False)
                 setattr(con, "use_spring_ang_" + axis, True)
@@ -929,7 +968,8 @@ def sync_constraint(context, empty):
                     setattr(con, "use_spring_" + axis, False)
                 if soft_ang:
                     k, c = _spring_constants(props.body_b, props.angular_frequency_hz,
-                                             props.angular_damping_ratio)
+                                             props.angular_damping_ratio,
+                                             pivot_world=empty.matrix_world.translation.copy())
                     setattr(con, "use_limit_ang_" + axis, False)
                     setattr(con, "use_spring_ang_" + axis, True)
                     setattr(con, "spring_stiffness_ang_" + axis, k)
@@ -1122,23 +1162,203 @@ def sanitize_constraints(scene, view_layer=None):
     return changed
 
 
+LOOP_FRAMES = 100000        # how long a looping preview may run before it restarts
+_LOOP_PROP = "m2_phys_loop"  # scene property: what to undo when the preview stops
+_LOOP_DONE = set()           # actions that already loop in this preview
+
+
+def _is_looped(action):
+    from .action_fp import _fcurves
+    fcs = _fcurves(action)
+    return bool(fcs) and all(any(m.type == "CYCLES" for m in fc.modifiers)
+                             for fc in (fcs[0], fcs[len(fcs) // 2], fcs[-1]))
+
+
+def _retag(action):
+    """Blender evaluates a copy of the action. Without a tag the copy keeps
+    the old modifiers, so the clip would not repeat until something else
+    refreshed it."""
+    action.update_tag()
+    for ob in bpy.data.objects:
+        ad = ob.animation_data
+        if ad is not None and ad.action == action:
+            ob.update_tag()
+
+
+def _loop_action(action, added):
+    from .action_fp import _fcurves
+    for fc in _fcurves(action):
+        if any(m.type == "CYCLES" for m in fc.modifiers):
+            continue
+        fc.modifiers.new("CYCLES")
+        added.append([action.name, fc.data_path, fc.array_index])
+    _retag(action)
+
+
+def loop_animation(scene, arm):
+    """Let the timeline run on while the armature's animation repeats, so the
+    physics never restarts when a short clip ends. Cycles modifiers go on the
+    action's curves for the length of the preview; ``end_loop`` removes them.
+    Call again after the action changes to cover the new one."""
+    import json
+    raw = scene.get(_LOOP_PROP)
+    state = json.loads(raw) if raw else {}
+    changed = False
+    if "end" not in state:
+        state.update(end=scene.frame_end, added=[])
+        scene.frame_end = scene.frame_start + LOOP_FRAMES
+        changed = True
+    ad = arm.animation_data if arm is not None else None
+    action = ad.action if ad is not None else None
+    if action is not None and not _is_looped(action):
+        # Look at the curves, not at a remembered name: undo or a reload can
+        # remove the modifiers while the name is still remembered.
+        _loop_action(action, state["added"])
+        changed = True
+    if changed:
+        scene[_LOOP_PROP] = json.dumps(state)
+
+
+def end_loop(scene):
+    """Undo ``loop_animation``: drop the Cycles modifiers it added and put the
+    timeline end back."""
+    import json
+    from .action_fp import _fcurves
+    raw = scene.get(_LOOP_PROP)
+    _LOOP_DONE.clear()
+    if not raw:
+        return
+    try:
+        state = json.loads(raw)
+    except ValueError:
+        state = {}
+    touched = set()
+    for name, path, index in state.get("added", []):
+        action = bpy.data.actions.get(name)
+        if action is None:
+            continue
+        touched.add(action)
+        for fc in _fcurves(action):
+            if fc.data_path == path and fc.array_index == index:
+                for m in list(fc.modifiers):
+                    if m.type == "CYCLES":
+                        fc.modifiers.remove(m)
+                        break
+    for action in touched:
+        _retag(action)
+    if "end" in state:
+        scene.frame_end = state["end"]
+        rbw = scene.rigidbody_world
+        if rbw is not None:
+            rbw.point_cache.frame_end = max(state["end"], scene.frame_start + 1)
+    del scene[_LOOP_PROP]
+
+
 @bpy.app.handlers.persistent
 def _frame_change_pre(scene, *args):
     try:
         if scene.rigidbody_world is not None and any(rig_collections()):
             sanitize_constraints(scene, getattr(bpy.context, "view_layer", None))
+        if scene.get(_LOOP_PROP):             # a looping preview: cover a swapped action
+            for coll in rig_collections():
+                loop_animation(scene, coll.m2_phys_rig.armature)
     except Exception:  # noqa: BLE001 - a guard must never raise into playback
         pass
+
+
+_BAKING = [False]
+_LOOP_BUSY = [False]
+
+
+@bpy.app.handlers.persistent
+def _depsgraph_loop_swap(scene, depsgraph=None):
+    """A swapped action gets its repeat at once, also while the clip is paused
+    and before the next frame change."""
+    if _LOOP_BUSY[0] or not scene.get(_LOOP_PROP):
+        return
+    _LOOP_BUSY[0] = True
+    try:
+        for coll in rig_collections():
+            arm = coll.m2_phys_rig.armature
+            ad = arm.animation_data if arm is not None else None
+            if ad is not None and ad.action is not None and not _is_looped(ad.action):
+                loop_animation(scene, arm)
+    except Exception:  # noqa: BLE001 - a handler must never raise into the viewport
+        pass
+    finally:
+        _LOOP_BUSY[0] = False
+
+
+def bake_object_scale(obj) -> bool:
+    """Turn a body object's viewport scale into shape sizes: positions scale
+    about the centre of mass, the radius follows the average scale and a box
+    follows each axis. The object scale goes back to 1."""
+    sv = Vector(obj.scale)
+    if all(abs(c - 1.0) < 1e-4 for c in sv):
+        return False
+    props = obj.m2_phys_body
+    uniform = abs(sv.x * sv.y * sv.z) ** (1.0 / 3.0)
+    off = Vector(props.origin_offset)
+    with suppress_updates():
+        for shape in props.shapes:
+            if shape.kind == "POLYTOPE":
+                continue
+            for attr in ("p1", "p2"):
+                v = Vector(getattr(shape, attr)) - off
+                setattr(shape, attr, off + Vector((v.x * sv.x, v.y * sv.y, v.z * sv.z)))
+            shape.radius = max(shape.radius * uniform, 0.0005)
+            shape.half_extents = tuple(max(h * abs(c), 0.0005)
+                                       for h, c in zip(shape.half_extents, sv))
+        obj.scale = (1.0, 1.0, 1.0)
+    rebuild_body(bpy.context, obj)
+    return True
+
+
+@bpy.app.handlers.persistent
+def _depsgraph_bake_scale(scene, depsgraph=None):
+    """Scaling a body in the viewport changes its shape sizes, so the panel
+    always shows the real radius."""
+    if _BAKING[0] or depsgraph is None:
+        return
+    try:
+        screen = getattr(bpy.context, "screen", None)
+        if screen is not None and screen.is_animation_playing:
+            return
+        for update in depsgraph.updates:
+            obj = update.id
+            if not isinstance(obj, bpy.types.Object) or not update.is_updated_transform:
+                continue
+            obj = obj.original
+            if not is_body(obj):
+                continue
+            arm = _rig_armature(obj)
+            if arm is not None and any(abs(c - 1.0) > 1e-3 for c in arm.matrix_world.to_scale()):
+                continue                      # a scaled armature makes basis scale mean something else
+            _BAKING[0] = True
+            try:
+                bake_object_scale(obj)
+            finally:
+                _BAKING[0] = False
+    except Exception:  # noqa: BLE001 - a handler must never raise into the viewport
+        _BAKING[0] = False
 
 
 def register_handlers():
     if _frame_change_pre not in bpy.app.handlers.frame_change_pre:
         bpy.app.handlers.frame_change_pre.append(_frame_change_pre)
+    if _depsgraph_bake_scale not in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.append(_depsgraph_bake_scale)
+    if _depsgraph_loop_swap not in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.append(_depsgraph_loop_swap)
 
 
 def unregister_handlers():
     if _frame_change_pre in bpy.app.handlers.frame_change_pre:
         bpy.app.handlers.frame_change_pre.remove(_frame_change_pre)
+    if _depsgraph_bake_scale in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(_depsgraph_bake_scale)
+    if _depsgraph_loop_swap in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(_depsgraph_loop_swap)
 
 
 # ---------------------------------------------------------------------------
@@ -1176,8 +1396,11 @@ def format_tags(tags) -> str:
 FOLLOW_HELPER_PREFIX = "phys_follow_"
 
 
-def clear_follow(arm, coll=None):
+def clear_follow(arm, coll=None, keep_loop=False):
     removed = 0
+    scene = bpy.context.scene
+    if scene is not None and not keep_loop:
+        end_loop(scene)                # every stop and every edit ends a looping preview
     if arm is not None and arm.pose is not None:
         for pb in arm.pose.bones:
             for con in [c for c in pb.constraints if c.name == FOLLOW_CONSTRAINT]:
@@ -1202,7 +1425,7 @@ def wire_follow(coll):
     arm = coll.m2_phys_rig.armature
     if arm is None:
         return 0
-    clear_follow(arm, coll)
+    clear_follow(arm, coll, keep_loop=True)
     wired = 0
     for body in rig_bodies(coll):
         props = body.m2_phys_body
