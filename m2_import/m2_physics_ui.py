@@ -31,6 +31,15 @@ def _on_self_collision(self, context):
         phys_rig.reset_simulation(context)
 
 
+def _resync_joints(context):
+    """Spring values depend on the frame rate."""
+    coll = phys_rig.find_rig(context)
+    if coll is not None:
+        phys_rig.refresh_damping(coll)
+        for joint in phys_rig.rig_joints(coll):
+            phys_rig.sync_constraint(context, joint)
+
+
 class M2PhysicsProps(PropertyGroup):
     shape_kind: EnumProperty(
         name="Shape", items=[i for i in phys_rig.SHAPE_KIND_ITEMS if i[0] != "POLYTOPE"],
@@ -45,8 +54,12 @@ class M2PhysicsProps(PropertyGroup):
         description="Keep the physics running while the animation repeats, so a short "
                     "clip such as a walk or run never restarts the simulation. Swap the "
                     "action during the preview to try another animation")
+    mirror_edits: BoolProperty(
+        name="Mirror Edits", default=True,
+        description="A change to a left or right physics bone also goes to the bone on "
+                    "the other side. Only the value you change is copied")
     self_collision: BoolProperty(
-        name="Bodies Collide With Each Other", default=False,
+        name="Bodies Collide With Each Other", default=True,
         description="Let simulated bodies hit one another in the preview. Off, they only "
                     "hit kinematic bodies, which is steadier for strips of cloth that sit "
                     "side by side", update=_on_self_collision)
@@ -383,6 +396,68 @@ def _mirror_bone_name(arm, name):
         if other.name != name and d < best_d:
             best, best_d = other.name, d
     return best
+
+
+def _flip_point(arm, src, dst, p):
+    """A point in ``src``'s body frame, mirrored into ``dst``'s body frame."""
+    a = arm.matrix_world.inverted() @ (phys_rig.body_frame_world(src) @ Vector(p))
+    a.x = -a.x
+    return phys_rig.body_frame_world(dst).inverted() @ (arm.matrix_world @ a)
+
+
+def _mirror_edit(context, obj, field, shape_index):
+    """Copy one edited field from ``obj`` to the matching part across the model."""
+    scene_props = getattr(context.scene, "m2_physics", None)
+    if scene_props is None or not scene_props.mirror_edits \
+            or field in ("bone", "body_type", "body_a", "body_b"):
+        return
+    joint_edit = phys_rig.is_joint(obj)
+    src = obj.m2_phys_joint.body_b if joint_edit else obj
+    if not phys_rig.is_body(src) or src.m2_phys_body.body_type == "ROOT":
+        return
+    coll = _rig_of(src)
+    arm = coll.m2_phys_rig.armature if coll is not None else None
+    if arm is None:
+        return
+    other = _mirror_bone_name(arm, src.m2_phys_body.bone)
+    dst = phys_rig.body_for_bone(coll, other) if other else None
+    if dst is None or dst == src or dst.m2_phys_body.body_type == "ROOT":
+        return
+    if joint_edit:
+        target = next((j for j in phys_rig.joints_of(coll, dst)
+                       if j.m2_phys_joint.body_b == dst), None)
+        if target is None:
+            return
+        with phys_rig.suppress_updates():
+            setattr(target.m2_phys_joint, field, getattr(obj.m2_phys_joint, field))
+        phys_rig.stop_playback(context)
+        phys_rig.sync_constraint(context, target)
+        return
+    if field == "mass":
+        phys_rig.set_body_mass(dst, phys_rig.body_mass(src))
+    elif shape_index < 0:
+        with phys_rig.suppress_updates():
+            setattr(dst.m2_phys_body, field, getattr(src.m2_phys_body, field))
+        if field == "unk0":               # gravity only, the preview keeps running
+            phys_rig._on_gravity_changed(dst.m2_phys_body, context)
+            return
+    else:
+        shapes_s, shapes_d = src.m2_phys_body.shapes, dst.m2_phys_body.shapes
+        if len(shapes_s) != len(shapes_d):
+            return                        # no way to tell which shape pairs with which
+        s, d = shapes_s[shape_index], shapes_d[shape_index]
+        with phys_rig.suppress_updates():
+            if field in ("p1", "p2"):
+                setattr(d, field, _flip_point(arm, src, dst, getattr(s, field)))
+            elif field == "half_extents":
+                d.half_extents = tuple(s.half_extents)
+            else:
+                setattr(d, field, getattr(s, field))
+    phys_rig.stop_playback(context)
+    phys_rig.rebuild_body(context, dst)
+    if field == "mass":                   # spring strength follows mass
+        for joint in phys_rig.joints_of(coll, dst):
+            phys_rig.sync_constraint(context, joint)
 
 
 # ---------------------------------------------------------------------------
@@ -879,6 +954,8 @@ class M2PHYS_OT_preview_start(Operator):
         phys_rig.sanitize_constraints(context.scene, context.view_layer)
         if context.scene.m2_physics.loop_preview:
             phys_rig.loop_animation(context.scene, arm)
+        _resync_joints(context)                 # the frame rate may have changed
+        phys_rig.use_game_gravity(context.scene, phys_rig.gravity_scale_of(coll))
         phys_rig.reset_simulation(context)
         wired = phys_rig.wire_follow(coll)
         try:
@@ -1046,6 +1123,7 @@ class VIEW3D_PT_m2_physics(Panel):
             box.operator("m2phys.preview_start", icon="PLAY")
         box.prop(scene_props, "loop_preview")
         box.prop(scene_props, "self_collision")
+        box.prop(scene_props, "mirror_edits")
         rbw = context.scene.rigidbody_world
         if rbw is not None:
             col = box.column(align=True)
@@ -1066,6 +1144,7 @@ class VIEW3D_PT_m2_physics(Panel):
         if bp is not None and bp.body_type == "DYNAMIC":
             col.prop(bp, "mass")
             col.prop(bp, "drag")
+            col.prop(bp, "unk0")
         spring = jp is not None and jp.joint_type == "SHOULDER"
         if spring:
             col.prop(jp, "motor_damping_ratio", text="Dampening")
@@ -1235,12 +1314,14 @@ _classes = (
 
 def register():
     phys_rig.register_props()
+    phys_rig.mirror_hook = _mirror_edit
     for cls in _classes:
         bpy.utils.register_class(cls)
     bpy.types.Scene.m2_physics = bpy.props.PointerProperty(type=M2PhysicsProps)
 
 
 def unregister():
+    phys_rig.mirror_hook = None
     if hasattr(bpy.types.Scene, "m2_physics"):
         del bpy.types.Scene.m2_physics
     for cls in reversed(_classes):

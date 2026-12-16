@@ -146,28 +146,49 @@ def _on_joint_changed(self, context):
         sync_constraint(context, obj)
 
 
+# The panel module sets this to copy an edit to the bone on the other side.
+# Called as mirror_hook(context, obj, field, shape_index).
+mirror_hook = None
+
+
+def _mirrored(apply, field, shape=False):
+    """An update callback that runs ``apply`` and then mirrors ``field``."""
+    def update(self, context):
+        if _SUPPRESS[0]:
+            return
+        apply(self, context)
+        obj = self.id_data
+        if mirror_hook is None or not isinstance(obj, bpy.types.Object):
+            return
+        index = -1
+        if shape:
+            index = next((i for i, sh in enumerate(obj.m2_phys_body.shapes) if sh == self), -1)
+        mirror_hook(context, obj, field, index)
+    return update
+
+
 class M2PhysShapeProps(PropertyGroup):
     kind: EnumProperty(name="Shape", items=SHAPE_KIND_ITEMS, default="CAPSULE",
-                       update=_on_body_changed)
+                       update=_mirrored(_on_body_changed, "kind", shape=True))
     # Body-local coordinates. Capsule: p1 -> p2. Sphere / box: p1 is the centre.
     p1: FloatVectorProperty(name="Start", size=3, subtype="XYZ", unit="LENGTH",
-                            precision=4, update=_on_body_changed)
+                            precision=4, update=_mirrored(_on_body_changed, "p1", shape=True))
     p2: FloatVectorProperty(name="End", size=3, subtype="XYZ", unit="LENGTH",
-                            precision=4, default=(0.0, 0.0, 0.1), update=_on_body_changed)
+                            precision=4, default=(0.0, 0.0, 0.1), update=_mirrored(_on_body_changed, "p2", shape=True))
     radius: FloatProperty(name="Radius", min=0.0005, default=0.03, unit="LENGTH",
-                          precision=4, update=_on_body_changed)
+                          precision=4, update=_mirrored(_on_body_changed, "radius", shape=True))
     half_extents: FloatVectorProperty(name="Half Size", size=3, subtype="XYZ",
                                       unit="LENGTH", precision=4, min=0.0005,
-                                      default=(0.05, 0.05, 0.05), update=_on_body_changed)
+                                      default=(0.05, 0.05, 0.05), update=_mirrored(_on_body_changed, "half_extents", shape=True))
     box_axes: FloatVectorProperty(name="Box Axes", size=9, default=phys.IDENTITY_AXES)
     friction: FloatProperty(name="Friction", min=0.0, soft_max=1.0, default=0.7,
-                            update=_on_body_changed)
+                            update=_mirrored(_on_body_changed, "friction", shape=True))
     restitution: FloatProperty(name="Bounciness", min=0.0, soft_max=1.0, default=0.1,
                                description="Restitution: 0 = dead stop, 1 = perfectly bouncy",
-                               update=_on_body_changed)
+                               update=_mirrored(_on_body_changed, "restitution", shape=True))
     density: FloatProperty(name="Density", min=0.0001, default=1000.0,
                            description="Mass per volume. Mass = density x the shape's volume",
-                           update=_on_body_changed)
+                           update=_mirrored(_on_body_changed, "density", shape=True))
     # Carried through for an exact rewrite.
     unk_hex: StringProperty(default="00000000")
     x14: IntProperty(default=0)
@@ -191,6 +212,15 @@ def _set_mass(self, value):
             if coll.m2_phys_rig.is_rig:
                 for joint in joints_of(coll, obj):
                     sync_constraint(bpy.context, joint)
+        if mirror_hook is not None:
+            mirror_hook(bpy.context, obj, "mass", -1)
+
+
+def _on_gravity_changed(self, context):
+    # Only during a preview: the scene gravity is ours to change then.
+    coll = find_rig(context)
+    if coll is not None and context.scene.get(_GRAVITY_PROP) is not None:
+        use_game_gravity(context.scene, gravity_scale_of(coll))
 
 
 class M2PhysBodyProps(PropertyGroup):
@@ -199,19 +229,23 @@ class M2PhysBodyProps(PropertyGroup):
                         description="Total mass. Changing it rescales the density of "
                                     "every shape, which is what the file stores")
     body_type: EnumProperty(name="Type", items=BODY_TYPE_ITEMS, default="DYNAMIC",
-                            update=_on_body_changed)
+                            update=_mirrored(_on_body_changed, "body_type"))
     bone: StringProperty(name="Bone", description="The bone this body is attached to",
-                         update=_on_body_changed)
+                         update=_mirrored(_on_body_changed, "bone"))
     shapes: CollectionProperty(type=M2PhysShapeProps)
     active_shape: IntProperty(default=0)
     drag: FloatProperty(name="Drag", min=0.0, soft_max=10.0, default=0.0,
                         description="Air resistance. Higher values settle faster and swing less",
-                        update=_on_body_changed)
+                        update=_mirrored(_on_body_changed, "drag"))
     # Retail dynamic bodies carry unk1 = 5..10 and x28 = 0.01 with absolute
     # positions; the one retail rig with unk1 = 0 stores zero positions and
     # lets the joints place the bodies. Export follows that rule, so a body
     # with unk1 = 0 is written bone-relative.
-    unk0: FloatProperty(name="unk0", default=1.0)
+    unk0: FloatProperty(name="Gravity Scale", default=1.0, soft_min=-1.0, soft_max=2.0,
+                        description="How strongly gravity pulls this bone. 1 is full gravity, "
+                                    "0 none, a negative value lifts it. The preview uses "
+                                    "the average of all simulated bones",
+                        update=_mirrored(_on_gravity_changed, "unk0"))
     x1c: FloatProperty(name="x1c", default=1.0)
     unk1: FloatProperty(name="unk1", default=10.0)
     x28: FloatProperty(name="x28", default=0.01)
@@ -235,7 +269,7 @@ class M2PhysBodyProps(PropertyGroup):
 class M2PhysJointProps(PropertyGroup):
     is_joint: BoolProperty(default=False)
     joint_type: EnumProperty(name="Type", items=JOINT_TYPE_ITEMS, default="SHOULDER",
-                             update=_on_joint_changed)
+                             update=_mirrored(_on_joint_changed, "joint_type"))
     body_a: bpy.props.PointerProperty(name="Body A", type=bpy.types.Object,
                                       description="The parent side (closer to the root)",
                                       update=_on_joint_changed)
@@ -245,44 +279,45 @@ class M2PhysJointProps(PropertyGroup):
     # shoulder
     lower_twist: FloatProperty(name="Twist Min", default=-10.0, min=-180.0, max=0.0,
                                description="Degrees of twist about the joint's Z axis",
-                               update=_on_joint_changed)
+                               update=_mirrored(_on_joint_changed, "lower_twist"))
     upper_twist: FloatProperty(name="Twist Max", default=10.0, min=0.0, max=180.0,
-                               update=_on_joint_changed)
+                               update=_mirrored(_on_joint_changed, "upper_twist"))
     cone_angle: FloatProperty(name="Cone Angle", default=20.0, min=0.0, max=180.0,
                               description="How far the child may swing away from the joint's Z axis, in degrees",
-                              update=_on_joint_changed)
+                              update=_mirrored(_on_joint_changed, "cone_angle"))
     max_motor_torque: FloatProperty(name="Motor Torque", default=0.0, min=0.0)
     motor_mode: IntProperty(name="Motor Mode", default=1, min=0,
-                            description="1 = spring back to the rest pose (position motor)")
+                            description="1 = spring back to the rest pose (position motor)",
+                            update=_mirrored(_on_joint_changed, "motor_mode"))
     motor_frequency_hz: FloatProperty(
         name="Stiffness (Hz)", default=1.0, min=0.0, soft_max=10.0,
         description="Spring that pulls the part back to its rest pose. Higher resists wind, "
                     "movement and collisions more; 0 = free. Retail uses 1 to 3",
-        update=_on_joint_changed)
+        update=_mirrored(_on_joint_changed, "motor_frequency_hz"))
     motor_damping_ratio: FloatProperty(
         name="Stiffness Damping", default=0.7, min=0.0, soft_max=2.0,
-        description="1 settles without wobble, lower wobbles longer", update=_on_joint_changed)
+        description="1 settles without wobble, lower wobbles longer", update=_mirrored(_on_joint_changed, "motor_damping_ratio"))
     # spherical
     friction_torque: FloatProperty(name="Friction Torque", default=0.0, min=0.0,
-                                   description="Resistance to swinging", update=_on_joint_changed)
+                                   description="Resistance to swinging", update=_mirrored(_on_joint_changed, "friction_torque"))
     # weld
     angular_frequency_hz: FloatProperty(name="Spring Frequency", default=0.0, min=0.0,
                                         soft_max=30.0,
                                         description="0 = rigid. Above 0 the joint becomes a rotational spring; "
                                                     "higher is stiffer (Hz)",
-                                        update=_on_joint_changed)
+                                        update=_mirrored(_on_joint_changed, "angular_frequency_hz"))
     angular_damping_ratio: FloatProperty(name="Spring Damping", default=1.0, min=0.0,
                                          soft_max=2.0,
                                          description="1 = settles without wobbling, below 1 = wobbles",
-                                         update=_on_joint_changed)
+                                         update=_mirrored(_on_joint_changed, "angular_damping_ratio"))
     linear_frequency_hz: FloatProperty(name="Linear Frequency", default=0.0, min=0.0,
-                                       update=_on_joint_changed)
+                                       update=_mirrored(_on_joint_changed, "linear_frequency_hz"))
     linear_damping_ratio: FloatProperty(name="Linear Damping", default=0.0, min=0.0,
-                                        update=_on_joint_changed)
+                                        update=_mirrored(_on_joint_changed, "linear_damping_ratio"))
     unk70: FloatProperty(default=0.0)
     # revolute / prismatic
-    lower_limit: FloatProperty(name="Lower Limit", default=0.0, update=_on_joint_changed)
-    upper_limit: FloatProperty(name="Upper Limit", default=0.0, update=_on_joint_changed)
+    lower_limit: FloatProperty(name="Lower Limit", default=0.0, update=_mirrored(_on_joint_changed, "lower_limit"))
+    upper_limit: FloatProperty(name="Upper Limit", default=0.0, update=_mirrored(_on_joint_changed, "upper_limit"))
     x68: FloatProperty(default=0.0)
     x70: FloatProperty(default=0.0)
     # distance
@@ -785,6 +820,34 @@ def _rig_armature(obj):
     return None
 
 
+def _game_drag(props):
+    """Drag as the preview applies it. The preview doubles it to match the game."""
+    drag = max(props.drag, 0.0)
+    # The tuning test saw 0.05 act like 0.1. Add that much and no more: doubling a
+    # drag of 3 or higher froze the body.
+    return drag + min(drag, GAME_DRAG_BOOST) if _match_game() else drag
+
+
+def _linear_damping(props):
+    return min(drag_to_damping(_game_drag(props)), GAME_MAX_DAMPING)
+
+
+def _angular_damping(props):
+    if props.body_type != "DYNAMIC":
+        return 0.0
+    if _match_game():
+        return 0.1          # drag is linear only; unk1 acts through the spring
+    return max(0.1, drag_to_damping(props.drag))
+
+
+def refresh_damping(coll):
+    for obj in rig_bodies(coll):
+        if obj.rigid_body is not None:
+            obj.rigid_body.angular_damping = _angular_damping(obj.m2_phys_body)
+            if obj.m2_phys_body.body_type == "DYNAMIC":
+                obj.rigid_body.linear_damping = _linear_damping(obj.m2_phys_body)
+
+
 def rebuild_body(context, obj):
     """Regenerate mesh, parenting and rigid-body settings from the properties."""
     if not is_body(obj):
@@ -815,8 +878,8 @@ def rebuild_body(context, obj):
     if props.shapes:
         rb.friction = props.shapes[0].friction
         rb.restitution = props.shapes[0].restitution
-    rb.linear_damping = drag_to_damping(props.drag) if dynamic else 0.0
-    rb.angular_damping = max(0.1, drag_to_damping(props.drag)) if dynamic else 0.0
+    rb.linear_damping = _linear_damping(props) if dynamic else 0.0
+    rb.angular_damping = _angular_damping(props)
     # Shapeless bodies (the root, usually) are anchors only: they touch nothing.
     if not props.shapes:
         rb.collision_collections = [False] * 20
@@ -886,20 +949,40 @@ def body_inertia_about(obj, pivot_world: Vector) -> float:
     return total
 
 
+def _match_game():
+    """The preview always follows the game's spring rules (see _spring_constants)."""
+    return True
+
+
 def _spring_constants(body_b, frequency_hz, damping_ratio, angular=True, pivot_world=None):
-    """Spring stiffness / damping that give body B the requested natural
-    frequency about the joint."""
-    mass = max(body_mass(body_b), 1e-4) if body_b is not None else 1.0
+    """Spring stiffness / damping for body B about the joint.
+
+    The frequency is scaled by GAME_FREQ_SCALE, the damping ratio gains GAME_EXTRA_DAMPING, and the body's angular
+    damping joins the spring damping. These rules agree with a side by side test against
+    the client. They are not read from its code, which is not public."""
+    true_mass = body_mass(body_b) if body_b is not None else 1.0
+    mass = max(true_mass, 1e-4)
+    # Bullet is given at least 1e-4 as mass, so scale the inertia the same way.
+    floor = max(1.0, 1e-4 / max(true_mass, 1e-12))
     inertia = mass
+    omega = 2.0 * math.pi * frequency_hz
     if angular:
         if body_b is not None and pivot_world is not None and body_b.m2_phys_body.shapes:
-            inertia = max(body_inertia_about(body_b, pivot_world), 1e-9)
+            about_pivot = max(body_inertia_about(body_b, pivot_world) * floor, 1e-9)
+            inertia = about_pivot
+            if _match_game():
+                omega *= GAME_FREQ_SCALE
+                damping_ratio += GAME_EXTRA_DAMPING
         else:
             reach = body_extent(body_b) if body_b is not None else 0.1
             inertia = mass * reach * reach / 3.0
-    omega = 2.0 * math.pi * frequency_hz
     stiffness = inertia * omega * omega
     damping = 2.0 * damping_ratio * math.sqrt(max(stiffness * inertia, 0.0))
+    if angular and _match_game() and body_b is not None and body_b.m2_phys_body.shapes:
+        # The client damps a body's angular velocity by unk1, per second. Blender's
+        # own damping barely touches a spring swing, so add the same loss to the
+        # spring: torque = -rate * inertia * w.
+        damping += max(body_b.m2_phys_body.unk1, 0.0) * inertia
     return stiffness, damping
 
 
@@ -932,7 +1015,7 @@ def sync_constraint(context, empty):
         sprung = props.motor_mode != 0 and props.motor_frequency_hz > 0.0
         con.type = "GENERIC_SPRING" if sprung else "GENERIC"
         _lock_linear(con)
-        cone = min(props.cone_angle, 180.0)
+        cone = min(max(props.cone_angle, 10.0), 170.0)     # the client clamps the cone to 10..170
         _limit_angular(con, "x", -cone, cone)
         _limit_angular(con, "y", -min(cone, 89.0), min(cone, 89.0))   # Bullet caps Y at 90
         _limit_angular(con, "z", props.lower_twist, props.upper_twist)
@@ -1162,6 +1245,40 @@ def sanitize_constraints(scene, view_layer=None):
     return changed
 
 
+# Side by side tuning against the client (user test): the game needed more damping
+# than the file values give in Blender.
+# A 12 Hz motor in the client looks like about 2.4 Hz about the joint in Blender.
+GAME_FREQ_SCALE = 0.2
+GAME_DRAG_BOOST = 0.05
+GAME_MAX_DAMPING = 0.9          # Bullet stops a body dead at 1
+GAME_EXTRA_DAMPING = 0.05
+GAME_GRAVITY =(0.0, 0.0, -10.0)   # every .phys world in the client uses this
+_GRAVITY_PROP = "m2_phys_gravity"   # scene property: the gravity to give back
+
+
+def gravity_scale_of(coll) -> float:
+    """The mean gravity scale (field ``unk0``) of the dynamic bodies. Blender has
+    no gravity scale for one body, so the preview applies the mean to the whole
+    scene. It is exact when every body shares one scale."""
+    scales = [o.m2_phys_body.unk0 for o in rig_bodies(coll)
+              if o.m2_phys_body.body_type == "DYNAMIC" and o.m2_phys_body.shapes]
+    return sum(scales) / len(scales) if scales else 1.0
+
+
+def use_game_gravity(scene, scale=1.0):
+    """Run the preview with the client's gravity. ``restore_gravity`` undoes it."""
+    if scene.get(_GRAVITY_PROP) is None:
+        scene[_GRAVITY_PROP] = list(scene.gravity)
+    scene.gravity = tuple(g * scale for g in GAME_GRAVITY)
+
+
+def restore_gravity(scene):
+    saved = scene.get(_GRAVITY_PROP)
+    if saved is not None:
+        scene.gravity = tuple(saved)
+        del scene[_GRAVITY_PROP]
+
+
 LOOP_FRAMES = 100000        # how long a looping preview may run before it restarts
 _LOOP_PROP = "m2_phys_loop"  # scene property: what to undo when the preview stops
 _LOOP_DONE = set()           # actions that already loop in this preview
@@ -1311,6 +1428,10 @@ def bake_object_scale(obj) -> bool:
                                        for h, c in zip(shape.half_extents, sv))
         obj.scale = (1.0, 1.0, 1.0)
     rebuild_body(bpy.context, obj)
+    if mirror_hook is not None:
+        for index in range(len(props.shapes)):
+            for field in ("p1", "p2", "radius", "half_extents"):
+                mirror_hook(bpy.context, obj, field, index)
     return True
 
 
@@ -1401,6 +1522,7 @@ def clear_follow(arm, coll=None, keep_loop=False):
     scene = bpy.context.scene
     if scene is not None and not keep_loop:
         end_loop(scene)                # every stop and every edit ends a looping preview
+        restore_gravity(scene)
     if arm is not None and arm.pose is not None:
         for pb in arm.pose.bones:
             for con in [c for c in pb.constraints if c.name == FOLLOW_CONSTRAINT]:
