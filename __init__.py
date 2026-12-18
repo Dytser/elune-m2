@@ -468,6 +468,9 @@ def _build_phys_bytes(context, objects, mirror_x, op, model):
     bones = sorted({b.bone_index for b in doc.bodies if b.type == phys.BODY_DYNAMIC})
     op.report({"INFO"}, "Physics embedded: %d bodies, %d joints; bone flag 0x400 on bones %s"
               % (len(doc.bodies), len(doc.joints), ", ".join(str(b) for b in bones) or "(none)"))
+    if doc.rebased:
+        op.report({"INFO"}, "Physics: wrote %s at the bone pivot; nothing moved in your scene."
+                  % ", ".join(doc.rebased))
     return data
 
 

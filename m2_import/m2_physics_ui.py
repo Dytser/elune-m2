@@ -23,14 +23,6 @@ from . import phys, phys_from_scene, phys_rig, phys_to_scene
 # Scene settings
 # ---------------------------------------------------------------------------
 
-def _on_self_collision(self, context):
-    phys_rig.stop_playback(context)
-    coll = phys_rig.find_rig(context)
-    if coll is not None:
-        phys_rig.apply_self_collision(coll, self.self_collision)
-        phys_rig.reset_simulation(context)
-
-
 def _resync_joints(context):
     """Spring values depend on the frame rate."""
     coll = phys_rig.find_rig(context)
@@ -58,11 +50,6 @@ class M2PhysicsProps(PropertyGroup):
         name="Mirror Edits", default=True,
         description="A change to a left or right physics bone also goes to the bone on "
                     "the other side. Only the value you change is copied")
-    self_collision: BoolProperty(
-        name="Bodies Collide With Each Other", default=True,
-        description="Let simulated bodies hit one another in the preview. Off, they only "
-                    "hit kinematic bodies, which is steadier for strips of cloth that sit "
-                    "side by side", update=_on_self_collision)
 
 
 # name -> (joint type, joint values, body values, shape values, mass,
@@ -320,7 +307,7 @@ def _topo_sorted(bones):
 
 
 def _refresh(context, coll):
-    phys_rig.apply_self_collision(coll, context.scene.m2_physics.self_collision)
+    phys_rig.set_collision_layers(coll)
     phys_rig.sanitize_constraints(context.scene, context.view_layer)
     phys_rig.reset_simulation(context)
 
@@ -430,8 +417,7 @@ def _mirror_edit(context, obj, field, shape_index):
             return
         with phys_rig.suppress_updates():
             setattr(target.m2_phys_joint, field, getattr(obj.m2_phys_joint, field))
-        phys_rig.stop_playback(context)
-        phys_rig.sync_constraint(context, target)
+        phys_rig.apply_joint(context, target, field)
         return
     if field == "mass":
         phys_rig.set_body_mass(dst, phys_rig.body_mass(src))
@@ -453,11 +439,7 @@ def _mirror_edit(context, obj, field, shape_index):
                 d.half_extents = tuple(s.half_extents)
             else:
                 setattr(d, field, getattr(s, field))
-    phys_rig.stop_playback(context)
-    phys_rig.rebuild_body(context, dst)
-    if field == "mass":                   # spring strength follows mass
-        for joint in phys_rig.joints_of(coll, dst):
-            phys_rig.sync_constraint(context, joint)
+    phys_rig.apply_body(context, dst, field)
 
 
 # ---------------------------------------------------------------------------
@@ -950,7 +932,7 @@ class M2PHYS_OT_preview_start(Operator):
             except RuntimeError:
                 pass
             obj.hide_viewport = False
-        phys_rig.apply_self_collision(coll, context.scene.m2_physics.self_collision)
+        phys_rig.set_collision_layers(coll)
         phys_rig.sanitize_constraints(context.scene, context.view_layer)
         if context.scene.m2_physics.loop_preview:
             phys_rig.loop_animation(context.scene, arm)
@@ -1118,11 +1100,10 @@ class VIEW3D_PT_m2_physics(Panel):
                          ).collection_name = rig.name
         if _previewing(coll.m2_phys_rig.armature):
             box.operator("m2phys.preview_stop", icon="PAUSE", depress=True)
-            box.label(text="Stop the preview before editing the rig.", icon="INFO")
+            box.label(text="Tuning values apply while it runs.", icon="INFO")
         else:
             box.operator("m2phys.preview_start", icon="PLAY")
         box.prop(scene_props, "loop_preview")
-        box.prop(scene_props, "self_collision")
         box.prop(scene_props, "mirror_edits")
         rbw = context.scene.rigidbody_world
         if rbw is not None:
@@ -1144,6 +1125,8 @@ class VIEW3D_PT_m2_physics(Panel):
         if bp is not None and bp.body_type == "DYNAMIC":
             col.prop(bp, "mass")
             col.prop(bp, "drag")
+            col.prop(bp, "unk1")
+            col.prop(bp, "x1c")
             col.prop(bp, "unk0")
         spring = jp is not None and jp.joint_type == "SHOULDER"
         if spring:

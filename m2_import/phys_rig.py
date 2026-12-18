@@ -128,22 +128,84 @@ def stop_playback(context=None):
     return False
 
 
-def _on_body_changed(self, context):
-    if _SUPPRESS[0]:
-        return
-    obj = self.id_data
-    if isinstance(obj, bpy.types.Object):
+# Values that go into a running preview. Any other edit stops it first.
+_LIVE_BODY = {"drag", "unk1", "x1c", "friction", "restitution", "density", "mass"}
+_LIVE_JOINT = {"cone_angle", "lower_twist", "upper_twist", "friction_torque",
+               "motor_mode", "motor_frequency_hz", "motor_damping_ratio"}
+
+
+def previewing(context) -> bool:
+    """True while a preview runs. It owns the scene gravity for that long."""
+    scene = getattr(context, "scene", None)
+    return scene is not None and scene.get(_GRAVITY_PROP) is not None
+
+
+def apply_body(context, obj, field=""):
+    """Bring Blender's physics up to date after a body edit."""
+    rb = obj.rigid_body
+    if field not in _LIVE_BODY or rb is None or not previewing(context):
         stop_playback(context)
         rebuild_body(context, obj)
+        if field not in ("mass", "unk1"):
+            return
+    else:
+        props = obj.m2_phys_body
+        if props.body_type == "DYNAMIC":
+            rb.mass = max(body_mass(obj), 1e-4)
+            rb.linear_damping = _linear_damping(props)
+        if props.shapes:
+            rb.friction = props.shapes[0].friction
+            rb.restitution = props.shapes[0].restitution
+        if field not in ("mass", "density", "unk1"):
+            return
+    for coll in obj.users_collection:           # spring strength follows mass
+        if coll.m2_phys_rig.is_rig:
+            for joint in joints_of(coll, obj):
+                sync_constraint(context, joint)
 
 
-def _on_joint_changed(self, context):
+def apply_joint(context, empty, field=""):
+    """Like ``apply_body``. Turning a spring on or off changes the constraint
+    type, which Bullet cannot take while it steps."""
+    props = empty.m2_phys_joint
+    con = empty.rigid_body_constraint
+    live = (field in _LIVE_JOINT and props.joint_type == "SHOULDER"
+            and con is not None and previewing(context))
+    if live:
+        sprung = props.motor_mode != 0 and props.motor_frequency_hz > 0.0
+        live = con.type == ("GENERIC_SPRING" if sprung else "GENERIC")
+    if not live:
+        stop_playback(context)
+    sync_constraint(context, empty)
+
+
+def _on_body_changed(self, context, field=""):
     if _SUPPRESS[0]:
         return
     obj = self.id_data
     if isinstance(obj, bpy.types.Object):
-        stop_playback(context)
-        sync_constraint(context, obj)
+        apply_body(context, obj, field)
+
+
+def _on_joint_changed(self, context, field=""):
+    if _SUPPRESS[0]:
+        return
+    obj = self.id_data
+    if isinstance(obj, bpy.types.Object):
+        apply_joint(context, obj, field)
+
+
+def _on_ends_changed(self, context):
+    # Blender wants exactly two arguments here.
+    _on_joint_changed(self, context)
+
+
+def _on_angular_damping(self, context, field="unk1"):
+    # Export reads 0 as "this body stores no position", so an edit stops above it.
+    if not _SUPPRESS[0] and self.body_type == "DYNAMIC" and self.unk1 < 0.01:
+        with suppress_updates():
+            self.unk1 = 0.01
+    _on_body_changed(self, context, field)
 
 
 # The panel module sets this to copy an edit to the bone on the other side.
@@ -156,7 +218,7 @@ def _mirrored(apply, field, shape=False):
     def update(self, context):
         if _SUPPRESS[0]:
             return
-        apply(self, context)
+        apply(self, context, field)
         obj = self.id_data
         if mirror_hook is None or not isinstance(obj, bpy.types.Object):
             return
@@ -206,17 +268,12 @@ def _set_mass(self, value):
     obj = self.id_data
     set_body_mass(obj, max(float(value), 1e-5))
     if not _SUPPRESS[0]:
-        stop_playback()
-        rebuild_body(bpy.context, obj)
-        for coll in obj.users_collection:       # spring strength follows mass
-            if coll.m2_phys_rig.is_rig:
-                for joint in joints_of(coll, obj):
-                    sync_constraint(bpy.context, joint)
+        apply_body(bpy.context, obj, "mass")
         if mirror_hook is not None:
             mirror_hook(bpy.context, obj, "mass", -1)
 
 
-def _on_gravity_changed(self, context):
+def _on_gravity_changed(self, context, field=""):
     # Only during a preview: the scene gravity is ours to change then.
     coll = find_rig(context)
     if coll is not None and context.scene.get(_GRAVITY_PROP) is not None:
@@ -246,8 +303,15 @@ class M2PhysBodyProps(PropertyGroup):
                                     "0 none, a negative value lifts it. The preview uses "
                                     "the average of all simulated bones",
                         update=_mirrored(_on_gravity_changed, "unk0"))
-    x1c: FloatProperty(name="x1c", default=1.0)
-    unk1: FloatProperty(name="unk1", default=10.0)
+    x1c: FloatProperty(name="Inertia Scale", default=1.0, min=0.0, soft_max=2.0,
+                       description="Scales the rotational inertia of the body in the game. "
+                                   "The effect is not confirmed. The preview does not use it",
+                       update=_mirrored(_on_body_changed, "x1c"))
+    unk1: FloatProperty(name="Angular Damping", default=10.0, min=0.0, soft_max=10.0,
+                        description="How fast the body loses its rotation, per second. Lower "
+                                    "jiggles longer. The damping ratio of the joint also "
+                                    "counts",
+                        update=_mirrored(_on_angular_damping, "unk1"))
     x28: FloatProperty(name="x28", default=0.01)
     x2c_hex: StringProperty(default="00000000")
     pad_a_hex: StringProperty(default="0000")
@@ -272,10 +336,10 @@ class M2PhysJointProps(PropertyGroup):
                              update=_mirrored(_on_joint_changed, "joint_type"))
     body_a: bpy.props.PointerProperty(name="Body A", type=bpy.types.Object,
                                       description="The parent side (closer to the root)",
-                                      update=_on_joint_changed)
+                                      update=_on_ends_changed)
     body_b: bpy.props.PointerProperty(name="Body B", type=bpy.types.Object,
                                       description="The child side",
-                                      update=_on_joint_changed)
+                                      update=_on_ends_changed)
     # shoulder
     lower_twist: FloatProperty(name="Twist Min", default=-10.0, min=-180.0, max=0.0,
                                description="Degrees of twist about the joint's Z axis",
@@ -885,21 +949,17 @@ def rebuild_body(context, obj):
         rb.collision_collections = [False] * 20
 
 
-def apply_self_collision(coll, enabled: bool):
-    """With self-collision off each dynamic body gets a private layer, so they
-    only ever hit kinematic bodies (which sit on every layer)."""
-    dynamic = [o for o in rig_bodies(coll) if o.m2_phys_body.body_type == "DYNAMIC"]
-    for i, obj in enumerate(dynamic):
+def set_collision_layers(coll):
+    """Bodies hit each other, as in the game, where overlapping bodies push
+    apart. Kinematic bodies sit on every layer; shapeless anchors on none."""
+    for obj in rig_bodies(coll):
         if obj.rigid_body is None:
             continue
-        layers = [False] * 20
-        layers[0 if enabled else i % 20] = True
-        obj.rigid_body.collision_collections = layers
-    for obj in rig_bodies(coll):
-        if obj.m2_phys_body.body_type == "DYNAMIC" or obj.rigid_body is None:
-            continue
-        obj.rigid_body.collision_collections = (
-            [True] * 20 if obj.m2_phys_body.shapes else [False] * 20)
+        if obj.m2_phys_body.body_type == "DYNAMIC":
+            obj.rigid_body.collision_collections = [i == 0 for i in range(20)]
+        else:
+            obj.rigid_body.collision_collections = (
+                [True] * 20 if obj.m2_phys_body.shapes else [False] * 20)
 
 
 # ---------------------------------------------------------------------------
@@ -1008,6 +1068,17 @@ def sync_constraint(context, empty):
         con.use_override_solver_iterations = True
         con.solver_iterations = 40
 
+    # The spring's lever arm runs from the joint to the body. It is measured
+    # outside a preview and kept in the body's own space while the preview moves
+    # both, so a live edit gives the same spring as stopping and starting again.
+    pivot = empty.matrix_world.translation.copy()
+    if usable:
+        body_now = props.body_b.matrix_world
+        if previewing(context) and "m2_pivot" in empty:
+            pivot = body_now @ Vector(empty["m2_pivot"])
+        else:
+            empty["m2_pivot"] = list(body_now.inverted() @ pivot)
+
     kind = props.joint_type
     if kind == "SPHERICAL":
         con.type = "POINT"
@@ -1024,7 +1095,7 @@ def sync_constraint(context, empty):
                 con.spring_type = "SPRING2"
             k, c = _spring_constants(props.body_b, props.motor_frequency_hz,
                                      props.motor_damping_ratio,
-                                     pivot_world=empty.matrix_world.translation.copy())
+                                     pivot_world=pivot)
             for axis in "xyz":
                 setattr(con, "use_spring_" + axis, False)
                 setattr(con, "use_spring_ang_" + axis, True)
@@ -1052,7 +1123,7 @@ def sync_constraint(context, empty):
                 if soft_ang:
                     k, c = _spring_constants(props.body_b, props.angular_frequency_hz,
                                              props.angular_damping_ratio,
-                                             pivot_world=empty.matrix_world.translation.copy())
+                                             pivot_world=pivot)
                     setattr(con, "use_limit_ang_" + axis, False)
                     setattr(con, "use_spring_ang_" + axis, True)
                     setattr(con, "spring_stiffness_ang_" + axis, k)
@@ -1247,8 +1318,8 @@ def sanitize_constraints(scene, view_layer=None):
 
 # Side by side tuning against the client (user test): the game needed more damping
 # than the file values give in Blender.
-# A 12 Hz motor in the client looks like about 2.4 Hz about the joint in Blender.
-GAME_FREQ_SCALE = 0.2
+# A 4 Hz motor in the client looks like about 2 Hz about the joint in Blender.
+GAME_FREQ_SCALE = 0.5
 GAME_DRAG_BOOST = 0.05
 GAME_MAX_DAMPING = 0.9          # Bullet stops a body dead at 1
 GAME_EXTRA_DAMPING = 0.05

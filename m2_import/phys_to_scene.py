@@ -342,8 +342,7 @@ def build_rig(context, doc: phys.PhysDoc, arm_obj, model_name: str,
             props.rest_matrix = [v for row in phys_rig.rest_world(empty) for v in row]
         made += 1
 
-    phys_rig.apply_self_collision(coll, context.scene.m2_physics.self_collision
-                                  if hasattr(context.scene, "m2_physics") else False)
+    phys_rig.set_collision_layers(coll)
     print("[phys] built rig '%s' (%s): %d bodies, %d joints"
           % (coll.name, phys.summary(doc), len(bodies), made), flush=True)
     return coll

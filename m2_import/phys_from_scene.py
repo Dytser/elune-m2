@@ -173,6 +173,7 @@ def build_phys_doc(context, armature_obj=None, mirror_x: bool = False,
     ordered = _order_bodies(bodies)
     index = {obj: i for i, obj in enumerate(ordered)}
     frames, bakes, moved = {}, {}, {}
+    rebased = []
 
     for obj in ordered:
         props = obj.m2_phys_body
@@ -183,6 +184,17 @@ def build_phys_doc(context, armature_obj=None, mirror_x: bool = False,
                                 props.rest_location)
                      and _close(_flat(bake), _flat(Matrix.Identity(4))))
         moved[obj] = not untouched
+        # The client appears to move a bone to its body's origin (inferred from
+        # in-game results, not from its code). Put the origin of a new or moved body on the bone pivot; the
+        # shapes and joint frames are written about it, so nothing else moves.
+        bone = arm.data.bones.get(props.bone) if arm is not None else None
+        if not untouched and bone is not None:
+            if (bone.head_local - frame.to_translation()).length > 1e-4:
+                rebased.append(obj.name)
+            local = frame @ bake
+            frame = Matrix.Translation(bone.head_local)
+            bake = frame.inverted() @ local
+            frames[obj], bakes[obj] = frame, bake
         if untouched:
             position = tuple(props.file_position)
         elif props.body_type == "DYNAMIC" and props.unk1 == 0.0:
@@ -287,6 +299,9 @@ def build_phys_doc(context, armature_obj=None, mirror_x: bool = False,
 
     from . import phys_to_scene
     phys_to_scene.convert_doc(doc, mirror_x, to_blender=False)
+    if rebased:
+        print("[phys] wrote these bodies at their bone pivot: " + ", ".join(rebased), flush=True)
+    doc.rebased = rebased
     return doc
 
 
