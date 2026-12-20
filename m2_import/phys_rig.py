@@ -146,7 +146,7 @@ def apply_body(context, obj, field=""):
     if field not in _LIVE_BODY or rb is None or not previewing(context):
         stop_playback(context)
         rebuild_body(context, obj)
-        if field not in ("mass", "unk1"):
+        if field not in ("mass", "unk1", "x1c"):
             return
     else:
         props = obj.m2_phys_body
@@ -156,7 +156,7 @@ def apply_body(context, obj, field=""):
         if props.shapes:
             rb.friction = props.shapes[0].friction
             rb.restitution = props.shapes[0].restitution
-        if field not in ("mass", "density", "unk1"):
+        if field not in ("mass", "density", "unk1", "x1c"):
             return
     for coll in obj.users_collection:           # spring strength follows mass
         if coll.m2_phys_rig.is_rig:
@@ -305,7 +305,8 @@ class M2PhysBodyProps(PropertyGroup):
                         update=_mirrored(_on_gravity_changed, "unk0"))
     x1c: FloatProperty(name="Inertia Scale", default=1.0, min=0.0, soft_max=2.0,
                        description="Scales the rotational inertia of the body in the game. "
-                                   "The effect is not confirmed. The preview does not use it",
+                                   "Higher swings faster and settles sooner. Fitted to a video test, "
+                                   "not read from the game",
                        update=_mirrored(_on_body_changed, "x1c"))
     unk1: FloatProperty(name="Angular Damping", default=10.0, min=0.0, soft_max=10.0,
                         description="How fast the body loses its rotation, per second. Lower "
@@ -1036,8 +1037,15 @@ def _spring_constants(body_b, frequency_hz, damping_ratio, angular=True, pivot_w
         else:
             reach = body_extent(body_b) if body_b is not None else 0.1
             inertia = mass * reach * reach / 3.0
+    scale = 1.0
+    if angular and _match_game() and body_b is not None and body_b.m2_phys_body.shapes:
+        # Side by side video of Inertia Scale 0.5, 1 and 2: a higher value swings
+        # faster and dies out sooner. The curves are fitted, not read from the client.
+        scale = max(body_b.m2_phys_body.x1c, 0.05)
+        omega *= scale ** INERTIA_FREQ_POWER
     stiffness = inertia * omega * omega
     damping = 2.0 * damping_ratio * math.sqrt(max(stiffness * inertia, 0.0))
+    damping *= scale ** INERTIA_DAMP_POWER
     if angular and _match_game() and body_b is not None and body_b.m2_phys_body.shapes:
         # The client damps a body's angular velocity by unk1, per second. Blender's
         # own damping barely touches a spring swing, so add the same loss to the
@@ -1323,6 +1331,8 @@ GAME_FREQ_SCALE = 0.5
 GAME_DRAG_BOOST = 0.05
 GAME_MAX_DAMPING = 0.9          # Bullet stops a body dead at 1
 GAME_EXTRA_DAMPING = 0.05
+INERTIA_FREQ_POWER = 1.0 / 3.0   # swing speed grows with Inertia Scale to this power
+INERTIA_DAMP_POWER = 0.9         # spring damping grows with Inertia Scale to this power
 GAME_GRAVITY =(0.0, 0.0, -10.0)   # every .phys world in the client uses this
 _GRAVITY_PROP = "m2_phys_gravity"   # scene property: the gravity to give back
 
