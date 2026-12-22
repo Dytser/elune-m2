@@ -26,7 +26,7 @@ from bpy.props import (
     FloatVectorProperty, IntProperty, StringProperty,
 )
 from bpy.types import PropertyGroup
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector, Euler
 
 from . import phys
 
@@ -229,6 +229,74 @@ def _mirrored(apply, field, shape=False):
     return update
 
 
+# The panel shows a capsule as start, rotation and length. The file (and the
+# properties) keep its two end points, so these only read and write p1 / p2.
+_Z = Vector((0.0, 0.0, 1.0))
+
+
+def _typed_euler(shape, matches):
+    """The rotation the user typed, while the shape still agrees with it. An
+    angle worked out from two points would jump while it is being dragged."""
+    stored = shape.get("typed_euler")
+    if stored is not None:
+        euler = Euler(tuple(stored))
+        if matches(euler.to_matrix()):
+            return euler
+    return None
+
+
+def _axis(shape) -> Vector:
+    return Vector(shape.p2) - Vector(shape.p1)
+
+
+def _get_start(self):
+    return tuple(self.p1)
+
+
+def _set_start(self, value):
+    end = Vector(value) + _axis(self)          # the whole capsule moves
+    self.p1 = value
+    self.p2 = end
+
+
+def _get_length(self):
+    return _axis(self).length
+
+
+def _set_length(self, value):
+    axis = _axis(self)
+    if axis.length < 1e-6:
+        axis = Euler(tuple(self.rotation)).to_matrix() @ _Z
+    self.p2 = Vector(self.p1) + axis.normalized() * value
+
+
+def _get_rotation(self):
+    if self.kind == "BOX":
+        rot = mat3x4_to_matrix(list(self.box_axes) + [0.0] * 3).to_3x3()
+        euler = _typed_euler(self, lambda m: all((m.col[i] - rot.col[i]).length < 1e-3
+                                                 for i in range(3)))
+        return tuple(euler or rot.to_euler())
+    axis = _axis(self)
+    if axis.length < 1e-6:
+        return tuple(self.get("typed_euler", (0.0, 0.0, 0.0)))
+    axis.normalize()
+    euler = _typed_euler(self, lambda m: (m @ _Z - axis).length < 1e-3)
+    if euler is not None:
+        return tuple(euler)
+    # No roll: tilt about X, then about Y. Any direction is reachable this way.
+    return (math.asin(max(-1.0, min(1.0, -axis.y))), math.atan2(axis.x, axis.z), 0.0)
+
+
+def _set_rotation(self, value):
+    length = _axis(self).length
+    self["typed_euler"] = [float(v) for v in value]
+    rot = Euler(tuple(value)).to_matrix()
+    if self.kind == "BOX":
+        self.box_axes = matrix_to_mat3x4(rot.to_4x4())[0:9]
+    else:
+        self.p2 = Vector(self.p1) + rot @ _Z * length
+
+
 class M2PhysShapeProps(PropertyGroup):
     kind: EnumProperty(name="Shape", items=SHAPE_KIND_ITEMS, default="CAPSULE",
                        update=_mirrored(_on_body_changed, "kind", shape=True))
@@ -242,7 +310,16 @@ class M2PhysShapeProps(PropertyGroup):
     half_extents: FloatVectorProperty(name="Half Size", size=3, subtype="XYZ",
                                       unit="LENGTH", precision=4, min=0.0005,
                                       default=(0.05, 0.05, 0.05), update=_mirrored(_on_body_changed, "half_extents", shape=True))
-    box_axes: FloatVectorProperty(name="Box Axes", size=9, default=phys.IDENTITY_AXES)
+    box_axes: FloatVectorProperty(name="Box Axes", size=9, default=phys.IDENTITY_AXES,
+                                  update=_mirrored(_on_body_changed, "box_axes", shape=True))
+    # What the panel edits; see _get_rotation.
+    start: FloatVectorProperty(name="Start", size=3, subtype="XYZ", unit="LENGTH",
+                               precision=4, get=_get_start, set=_set_start)
+    rotation: FloatVectorProperty(name="Rotation", size=3, subtype="EULER", unit="ROTATION",
+                                  get=_get_rotation, set=_set_rotation)
+    length: FloatProperty(name="Length", min=0.0, unit="LENGTH", precision=4,
+                          description="Distance between the centres of the two end caps",
+                          get=_get_length, set=_set_length)
     friction: FloatProperty(name="Friction", min=0.0, soft_max=1.0, default=0.7,
                             update=_mirrored(_on_body_changed, "friction", shape=True))
     restitution: FloatProperty(name="Bounciness", min=0.0, soft_max=1.0, default=0.1,
@@ -298,7 +375,7 @@ class M2PhysBodyProps(PropertyGroup):
     # positions; the one retail rig with unk1 = 0 stores zero positions and
     # lets the joints place the bodies. Export follows that rule, so a body
     # with unk1 = 0 is written bone-relative.
-    unk0: FloatProperty(name="Gravity Scale", default=1.0, soft_min=-1.0, soft_max=2.0,
+    unk0: FloatProperty(name="Gravity", default=1.0, soft_min=-1.0, soft_max=2.0,
                         description="How strongly gravity pulls this bone. 1 is full gravity, "
                                     "0 none, a negative value lifts it. The preview uses "
                                     "the average of all simulated bones",
@@ -308,10 +385,9 @@ class M2PhysBodyProps(PropertyGroup):
                                    "Higher swings faster and settles sooner. Fitted to a video test, "
                                    "not read from the game",
                        update=_mirrored(_on_body_changed, "x1c"))
-    unk1: FloatProperty(name="Angular Damping", default=10.0, min=0.0, soft_max=10.0,
+    unk1: FloatProperty(name="Damping: Angular", default=10.0, min=0.0, soft_max=10.0,
                         description="How fast the body loses its rotation, per second. Lower "
-                                    "jiggles longer. The damping ratio of the joint also "
-                                    "counts",
+                                    "jiggles longer. Damping: Spring also counts",
                         update=_mirrored(_on_angular_damping, "unk1"))
     x28: FloatProperty(name="x28", default=0.01)
     x2c_hex: StringProperty(default="00000000")
@@ -360,7 +436,7 @@ class M2PhysJointProps(PropertyGroup):
                     "movement and collisions more; 0 = free. Retail uses 1 to 3",
         update=_mirrored(_on_joint_changed, "motor_frequency_hz"))
     motor_damping_ratio: FloatProperty(
-        name="Stiffness Damping", default=0.7, min=0.0, soft_max=2.0,
+        name="Damping: Spring", default=0.7, min=0.0, soft_max=2.0,
         description="1 settles without wobble, lower wobbles longer", update=_mirrored(_on_joint_changed, "motor_damping_ratio"))
     # spherical
     friction_torque: FloatProperty(name="Friction Torque", default=0.0, min=0.0,
@@ -371,13 +447,13 @@ class M2PhysJointProps(PropertyGroup):
                                         description="0 = rigid. Above 0 the joint becomes a rotational spring; "
                                                     "higher is stiffer (Hz)",
                                         update=_mirrored(_on_joint_changed, "angular_frequency_hz"))
-    angular_damping_ratio: FloatProperty(name="Spring Damping", default=1.0, min=0.0,
+    angular_damping_ratio: FloatProperty(name="Damping: Spring", default=1.0, min=0.0,
                                          soft_max=2.0,
                                          description="1 = settles without wobbling, below 1 = wobbles",
                                          update=_mirrored(_on_joint_changed, "angular_damping_ratio"))
     linear_frequency_hz: FloatProperty(name="Linear Frequency", default=0.0, min=0.0,
                                        update=_mirrored(_on_joint_changed, "linear_frequency_hz"))
-    linear_damping_ratio: FloatProperty(name="Linear Damping", default=0.0, min=0.0,
+    linear_damping_ratio: FloatProperty(name="Damping: Linear", default=0.0, min=0.0,
                                         update=_mirrored(_on_joint_changed, "linear_damping_ratio"))
     unk70: FloatProperty(default=0.0)
     # revolute / prismatic
@@ -1191,6 +1267,7 @@ def new_body(context, coll, name, world_matrix: Matrix, body_type="DYNAMIC", bon
     obj = bpy.data.objects.new(name, me)
     coll.objects.link(obj)
     obj.matrix_world = world_matrix
+    obj.lock_scale = (True, True, True)
     with suppress_updates():
         props = obj.m2_phys_body
         props.is_body = True
@@ -1464,7 +1541,6 @@ def _frame_change_pre(scene, *args):
         pass
 
 
-_BAKING = [False]
 _LOOP_BUSY = [False]
 
 
@@ -1487,45 +1563,13 @@ def _depsgraph_loop_swap(scene, depsgraph=None):
         _LOOP_BUSY[0] = False
 
 
-def bake_object_scale(obj) -> bool:
-    """Turn a body object's viewport scale into shape sizes: positions scale
-    about the centre of mass, the radius follows the average scale and a box
-    follows each axis. The object scale goes back to 1."""
-    sv = Vector(obj.scale)
-    if all(abs(c - 1.0) < 1e-4 for c in sv):
-        return False
-    props = obj.m2_phys_body
-    uniform = abs(sv.x * sv.y * sv.z) ** (1.0 / 3.0)
-    off = Vector(props.origin_offset)
-    with suppress_updates():
-        for shape in props.shapes:
-            if shape.kind == "POLYTOPE":
-                continue
-            for attr in ("p1", "p2"):
-                v = Vector(getattr(shape, attr)) - off
-                setattr(shape, attr, off + Vector((v.x * sv.x, v.y * sv.y, v.z * sv.z)))
-            shape.radius = max(shape.radius * uniform, 0.0005)
-            shape.half_extents = tuple(max(h * abs(c), 0.0005)
-                                       for h, c in zip(shape.half_extents, sv))
-        obj.scale = (1.0, 1.0, 1.0)
-    rebuild_body(bpy.context, obj)
-    if mirror_hook is not None:
-        for index in range(len(props.shapes)):
-            for field in ("p1", "p2", "radius", "half_extents"):
-                mirror_hook(bpy.context, obj, field, index)
-    return True
-
-
 @bpy.app.handlers.persistent
-def _depsgraph_bake_scale(scene, depsgraph=None):
-    """Scaling a body in the viewport changes its shape sizes, so the panel
-    always shows the real radius."""
-    if _BAKING[0] or depsgraph is None:
+def _depsgraph_keep_scale(scene, depsgraph=None):
+    """A body's size comes from its shapes only. The scale locks stop the S key;
+    this undoes a typed scale and locks bodies from older files."""
+    if depsgraph is None:
         return
     try:
-        screen = getattr(bpy.context, "screen", None)
-        if screen is not None and screen.is_animation_playing:
-            return
         for update in depsgraph.updates:
             obj = update.id
             if not isinstance(obj, bpy.types.Object) or not update.is_updated_transform:
@@ -1536,20 +1580,19 @@ def _depsgraph_bake_scale(scene, depsgraph=None):
             arm = _rig_armature(obj)
             if arm is not None and any(abs(c - 1.0) > 1e-3 for c in arm.matrix_world.to_scale()):
                 continue                      # a scaled armature makes basis scale mean something else
-            _BAKING[0] = True
-            try:
-                bake_object_scale(obj)
-            finally:
-                _BAKING[0] = False
+            if not all(obj.lock_scale):
+                obj.lock_scale = (True, True, True)
+            if any(abs(c - 1.0) > 1e-4 for c in obj.scale):
+                obj.scale = (1.0, 1.0, 1.0)
     except Exception:  # noqa: BLE001 - a handler must never raise into the viewport
-        _BAKING[0] = False
+        pass
 
 
 def register_handlers():
     if _frame_change_pre not in bpy.app.handlers.frame_change_pre:
         bpy.app.handlers.frame_change_pre.append(_frame_change_pre)
-    if _depsgraph_bake_scale not in bpy.app.handlers.depsgraph_update_post:
-        bpy.app.handlers.depsgraph_update_post.append(_depsgraph_bake_scale)
+    if _depsgraph_keep_scale not in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.append(_depsgraph_keep_scale)
     if _depsgraph_loop_swap not in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.append(_depsgraph_loop_swap)
 
@@ -1557,8 +1600,8 @@ def register_handlers():
 def unregister_handlers():
     if _frame_change_pre in bpy.app.handlers.frame_change_pre:
         bpy.app.handlers.frame_change_pre.remove(_frame_change_pre)
-    if _depsgraph_bake_scale in bpy.app.handlers.depsgraph_update_post:
-        bpy.app.handlers.depsgraph_update_post.remove(_depsgraph_bake_scale)
+    if _depsgraph_keep_scale in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(_depsgraph_keep_scale)
     if _depsgraph_loop_swap in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.remove(_depsgraph_loop_swap)
 

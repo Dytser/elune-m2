@@ -17,6 +17,7 @@ from bpy_extras.io_utils import ExportHelper, ImportHelper
 from mathutils import Matrix, Vector
 
 from . import phys, phys_from_scene, phys_rig, phys_to_scene
+from . import phys_presets
 
 
 # ---------------------------------------------------------------------------
@@ -392,6 +393,14 @@ def _flip_point(arm, src, dst, p):
     return phys_rig.body_frame_world(dst).inverted() @ (arm.matrix_world @ a)
 
 
+def _flip_axes(arm, src, dst, values):
+    """Box axes in ``src``'s body frame, mirrored into ``dst``'s body frame."""
+    rot = phys_rig.mat3x4_to_matrix(list(values) + [0.0, 0.0, 0.0])
+    world = arm.matrix_world.inverted() @ phys_rig.body_frame_world(src) @ rot
+    out = phys_rig.body_frame_world(dst).inverted() @ (arm.matrix_world @ (_MIRROR_X @ world @ _MIRROR_X))
+    return phys_rig.matrix_to_mat3x4(out)[0:9]
+
+
 def _mirror_edit(context, obj, field, shape_index):
     """Copy one edited field from ``obj`` to the matching part across the model."""
     scene_props = getattr(context.scene, "m2_physics", None)
@@ -435,6 +444,8 @@ def _mirror_edit(context, obj, field, shape_index):
         with phys_rig.suppress_updates():
             if field in ("p1", "p2"):
                 setattr(d, field, _flip_point(arm, src, dst, getattr(s, field)))
+            elif field == "box_axes":
+                d.box_axes = _flip_axes(arm, src, dst, s.box_axes)
             elif field == "half_extents":
                 d.half_extents = tuple(s.half_extents)
             else:
@@ -1049,6 +1060,92 @@ class M2PHYS_OT_validate(Operator):
 # Panel
 # ---------------------------------------------------------------------------
 
+def _preset_group(context):
+    """The simulated body and its joint that a preset reads or writes."""
+    body, joint = _group_for(context)
+    if body is None or body.m2_phys_body.body_type != "DYNAMIC":
+        return None, None
+    return body, joint
+
+
+def _redraw(context):
+    for area in getattr(context.screen, "areas", ()):
+        area.tag_redraw()
+
+
+class M2PHYS_OT_save_preset(Operator):
+    """Save the values of the selected physics bone as a preset. A preset with
+    the same name is replaced"""
+    bl_idname = "m2phys.save_preset"
+    bl_label = "Export as Preset"
+
+    name: StringProperty(name="Name")
+
+    @classmethod
+    def poll(cls, context):
+        return _preset_group(context)[0] is not None
+
+    def invoke(self, context, event):
+        self.name = _preset_group(context)[0].m2_phys_body.bone
+        return context.window_manager.invoke_props_dialog(self)
+
+    def execute(self, context):
+        name = phys_presets.file_name(self.name)
+        if not name:
+            self.report({"ERROR"}, "Give the preset a name")
+            return {"CANCELLED"}
+        body, joint = _preset_group(context)
+        try:
+            replaced = phys_presets.save(name, phys_presets.capture(body, joint))
+        except OSError as exc:
+            self.report({"ERROR"}, "Preset not saved: %s" % exc)
+            return {"CANCELLED"}
+        _redraw(context)
+        self.report({"INFO"}, "%s preset '%s'" % ("Replaced" if replaced else "Saved", name))
+        return {"FINISHED"}
+
+
+class M2PHYS_OT_apply_preset(Operator):
+    """Set the values of this preset on the selected physics bone"""
+    bl_idname = "m2phys.apply_preset"
+    bl_label = "Apply Preset"
+    bl_options = {"REGISTER", "UNDO"}
+
+    name: StringProperty()
+
+    def execute(self, context):
+        body, joint = _preset_group(context)
+        try:
+            values = phys_presets.load(self.name)
+        except ValueError as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        if body is None:
+            return {"CANCELLED"}
+        phys_presets.apply(values, body, joint)
+        return {"FINISHED"}
+
+
+class M2PHYS_OT_remove_preset(Operator):
+    """Delete this preset"""
+    bl_idname = "m2phys.remove_preset"
+    bl_label = "Delete Preset"
+
+    name: StringProperty()
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event)
+
+    def execute(self, context):
+        try:
+            phys_presets.remove(self.name)
+        except OSError as exc:
+            self.report({"ERROR"}, "Preset not deleted: %s" % exc)
+            return {"CANCELLED"}
+        _redraw(context)
+        return {"FINISHED"}
+
+
 class VIEW3D_PT_m2_physics(Panel):
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -1121,22 +1218,51 @@ class VIEW3D_PT_m2_physics(Panel):
         row.label(text=(bp.bone if bp is not None and bp.bone else (body or joint).name),
                   icon="RIGID_BODY")
         row.operator("m2phys.mirror", text="Mirror", icon="MOD_MIRROR")
-        col = box.column(align=True)
-        if bp is not None and bp.body_type == "DYNAMIC":
-            col.prop(bp, "mass")
-            col.prop(bp, "drag")
-            col.prop(bp, "unk1")
-            col.prop(bp, "x1c")
-            col.prop(bp, "unk0")
+        dynamic = bp is not None and bp.body_type == "DYNAMIC"
         spring = jp is not None and jp.joint_type == "SHOULDER"
+        if dynamic:
+            self._draw_presets(box)
+        col = box.column(align=True)
+        if dynamic:
+            col.prop(bp, "unk0")
+            col.prop(bp, "unk1")
         if spring:
-            col.prop(jp, "motor_damping_ratio", text="Dampening")
+            col.prop(jp, "motor_damping_ratio")
+        if dynamic:
+            col.prop(bp, "x1c")
+            col.prop(bp, "drag")
+        if spring:
             col.prop(jp, "motor_frequency_hz", text="Stiffness")
         if bp is not None and len(bp.shapes):
+            box.separator(type="LINE")
+            col = box.column(align=True)
             col.prop(bp.shapes[0], "friction")
             col.prop(bp.shapes[0], "restitution", text="Bounce")
-        if spring:
-            col.prop(jp, "motor_mode")
+        if (dynamic and len(bp.shapes) == 1) or spring:
+            header, advanced = box.panel("m2phys_advanced", default_closed=True)
+            header.label(text="Advanced")
+            if advanced is not None:
+                col = advanced.column(align=True)
+                if dynamic and len(bp.shapes) == 1:     # more shapes: each shows its own
+                    col.prop(bp.shapes[0], "density")
+                if spring:
+                    col.prop(jp, "motor_mode")
+
+    def _draw_presets(self, box):
+        header, body = box.panel("m2phys_presets", default_closed=True)
+        header.label(text="Presets")
+        if body is None:
+            return
+        names = phys_presets.names()
+        if not names:
+            body.label(text="None yet. Use Export as Preset below.", icon="INFO")
+        col = body.column(align=True)
+        for name in names:
+            row = col.row(align=True)
+            row.operator("m2phys.apply_preset", text=name).name = name
+            row.operator("m2phys.remove_preset", text="", icon="X").name = name
+        body.operator("wm.path_open", text="Open Presets Folder",
+                      icon="FILE_FOLDER").filepath = phys_presets.presets_dir()
 
     def _draw_body(self, layout, obj):
         props = obj.m2_phys_body
@@ -1164,14 +1290,17 @@ class VIEW3D_PT_m2_physics(Panel):
             else:
                 scol = sbox.column(align=True)
                 if s.kind == "CAPSULE":
-                    scol.prop(s, "p1")
-                    scol.prop(s, "p2")
+                    scol.prop(s, "start")
+                    scol.prop(s, "rotation", index=0, text="Rotation X")
+                    scol.prop(s, "rotation", index=1, text="Rotation Y")
+                    scol.prop(s, "length")
                     scol.prop(s, "radius")
                 elif s.kind == "SPHERE":
                     scol.prop(s, "p1", text="Centre")
                     scol.prop(s, "radius")
                 else:
                     scol.prop(s, "p1", text="Centre")
+                    scol.prop(s, "rotation")
                     scol.prop(s, "half_extents")
             if len(props.shapes) > 1:
                 mat = sbox.column(align=True)
@@ -1179,7 +1308,7 @@ class VIEW3D_PT_m2_physics(Panel):
                 mat.prop(s, "restitution", text="Bounce")
                 mat.prop(s, "density")
         box.operator("m2phys.add_shape", icon="ADD")
-        box.label(text="Scale it in the viewport to resize the shapes.", icon="INFO")
+        box.label(text="Scale is locked. Use Radius.", icon="INFO")
         self._draw_rig_tools(box)
 
     def _draw_joint(self, layout, empty):
@@ -1267,6 +1396,7 @@ class VIEW3D_PT_m2_physics_export(Panel):
         row = box.row(align=True)
         row.operator("m2phys.import_phys", icon="IMPORT")
         row.operator("m2phys.export_phys", icon="EXPORT")
+        box.operator("m2phys.save_preset", icon="PRESET_NEW")
         box.label(text="Exporting the M2 embeds the physics.", icon="INFO")
         box.label(text="Physics build %s" % phys_rig.BUILD)
         box.operator("m2phys.remove_rig", icon="TRASH")
@@ -1290,6 +1420,9 @@ _classes = (
     M2PHYS_OT_import_phys,
     M2PHYS_OT_export_phys,
     M2PHYS_OT_validate,
+    M2PHYS_OT_save_preset,
+    M2PHYS_OT_apply_preset,
+    M2PHYS_OT_remove_preset,
     VIEW3D_PT_m2_physics,
     VIEW3D_PT_m2_physics_export,
 )

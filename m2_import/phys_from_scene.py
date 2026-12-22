@@ -1,7 +1,7 @@
 """Turn a Blender physics rig back into .phys data.
 
 Everything is measured from the objects' world matrices, so bodies and joints
-can be moved, rotated or scaled freely in the viewport. Bodies are written
+can be moved or rotated freely in the viewport. Bodies are written
 axis-aligned in model space (as the format requires): an object's rotation and
 scale are baked into its shape coordinates and joint frames.
 
