@@ -884,11 +884,29 @@ def body_com_local(obj) -> Vector:
 #     rest   = arm @ basis                                  (what the file stores)
 # and the values export the same whatever pose or frame the scene is on.
 
+# A joint empty is drawn as an arrow, and the object scale makes the arrow bigger. That scale is
+# for display only: every reader of a joint's frame takes rest_world, which drops it.
+JOINT_ARROW_SCALE = (4.0, 4.0, 1.25)
+
+
+def _drop_scale(matrix: Matrix) -> Matrix:
+    loc, rot, _ = matrix.decompose()
+    return Matrix.Translation(loc) @ rot.to_matrix().to_4x4()
+
+
+def show_joint_arrow(obj):
+    obj.scale = JOINT_ARROW_SCALE
+    obj.lock_scale = (True, True, True)
+
+
 def rest_world(obj) -> Matrix:
-    """World matrix of a rig object with the skeleton in its rest pose."""
+    """World matrix of a rig object with the skeleton in its rest pose. A joint's arrow scale
+    is left out."""
     if obj.parent is not None and obj.parent_type == "BONE" and obj.parent_bone:
-        return obj.parent.matrix_world @ obj.matrix_basis
-    return obj.matrix_world.copy()
+        world = obj.parent.matrix_world @ obj.matrix_basis
+    else:
+        world = obj.matrix_world.copy()
+    return _drop_scale(world) if obj.m2_phys_joint.is_joint else world
 
 
 def set_rest_world(obj, world: Matrix):
@@ -896,6 +914,8 @@ def set_rest_world(obj, world: Matrix):
         obj.matrix_basis = obj.parent.matrix_world.inverted() @ world
     else:
         obj.matrix_world = world
+    if obj.m2_phys_joint.is_joint:
+        show_joint_arrow(obj)
 
 
 def attach_to_bone(obj, arm, bone_name: str):
@@ -908,6 +928,8 @@ def attach_to_bone(obj, arm, bone_name: str):
             obj.parent = None
             obj.matrix_parent_inverse = Matrix.Identity(4)
         obj.matrix_world = world
+        if obj.m2_phys_joint.is_joint:
+            show_joint_arrow(obj)
         return
     if not (obj.parent == arm and obj.parent_type == "BONE" and obj.parent_bone == bone_name):
         obj.parent = arm
@@ -916,6 +938,8 @@ def attach_to_bone(obj, arm, bone_name: str):
     rest_tail = bone.matrix_local @ Matrix.Translation((0.0, bone.length, 0.0))
     obj.matrix_parent_inverse = rest_tail.inverted()
     obj.matrix_basis = arm.matrix_world.inverted() @ world
+    if obj.m2_phys_joint.is_joint:
+        show_joint_arrow(obj)
 
 
 def anchor_bone_for(coll, arm, bone_name: str) -> str:
@@ -1341,6 +1365,7 @@ def sync_constraint(context, empty):
 
     empty.empty_display_type = "SINGLE_ARROW"        # along the joint's Z axis, the cone axis
     empty.empty_display_size = 0.04
+    show_joint_arrow(empty)
     empty.show_in_front = True
     coll = next((c for c in empty.users_collection if c.m2_phys_rig.is_rig), None)
     arm = coll.m2_phys_rig.armature if coll is not None else None
