@@ -2,7 +2,7 @@
 
 The panel follows the selection: a body shows its type, bone, mass and shapes;
 a joint shows its type and limits; otherwise it shows rig creation tools.
-``Start Preview`` runs the rig with Blender's rigid-body solver and makes the
+``Start Preview`` runs the rig and makes the
 skeleton follow it, so the mesh moves the way it will in game.
 """
 
@@ -42,21 +42,12 @@ class M2PhysicsProps(PropertyGroup):
         description="Radius for new bodies. 0 = pick one from the bone's length")
     joint_type: EnumProperty(name="Joint", items=phys_rig.JOINT_TYPE_ITEMS, default="SHOULDER",
                              description="Joint type used by Connect Selected")
-    engine: EnumProperty(
-        name="Engine", default="BLENDER",
-        items=[("BLENDER", "Blender Physics",
-                "Blender's rigid-body world. Needs the timeline stretched and Cycles modifiers "
-                "on the animation to loop"),
-               ("SOLVER", "Own Solver",
-                "The add-on's own solver. Its state carries across the loop point, and it "
-                "leaves the timeline and the animation alone. Supports shoulder, spherical "
-                "and weld joints; box and polytope collisions are rough")],
-        description="What runs the preview")
     loop_preview: BoolProperty(
-        name="Loop Animation", default=True,
-        description="Keep the physics running while the animation repeats, so a short "
-                    "clip such as a walk or run never restarts the simulation. Swap the "
-                    "action during the preview to try another animation")
+        name="Loop Physics", default=True,
+        description="On: the add-on's own solver runs the preview, and the physics keeps "
+                    "going when the animation loops, so a short clip never restarts it. "
+                    "Off: Blender's rigid-body physics runs, and the preview restarts at "
+                    "the first frame. Stop the preview to change it")
     mirror_edits: BoolProperty(
         name="Mirror Edits", default=True,
         description="A change to a left or right physics bone also goes to the bone on "
@@ -955,9 +946,7 @@ class M2PHYS_OT_preview_start(Operator):
             obj.hide_viewport = False
         phys_rig.set_collision_layers(coll)
         phys_rig.sanitize_constraints(context.scene, context.view_layer)
-        own = context.scene.m2_physics.engine == "SOLVER"
-        if context.scene.m2_physics.loop_preview and not own:
-            phys_rig.loop_animation(context.scene, arm)
+        own = context.scene.m2_physics.loop_preview
         _resync_joints(context)                 # the frame rate may have changed
         phys_rig.use_game_gravity(context.scene, phys_rig.gravity_scale_of(coll))
         skipped = []
@@ -1237,19 +1226,18 @@ class VIEW3D_PT_m2_physics(Panel):
             box.operator("m2phys.preview_stop", icon="PAUSE", depress=True)
             box.label(text="Tuning values apply while it runs.", icon="INFO")
             if phys_solver.running():
-                box.label(text="Engine: Own Solver. " + phys_solver.status())
+                box.label(text=phys_solver.status())
                 box.operator("m2phys.solver_report", icon="COPYDOWN")
             else:
-                box.label(text="Engine: Blender Physics. Stop, pick Own Solver, start again.")
+                box.label(text="Blender physics runs. It restarts when the animation loops.")
         else:
             box.operator("m2phys.preview_start", icon="PLAY")
         row = box.row()
         row.enabled = not _previewing(coll.m2_phys_rig.armature)
-        row.prop(scene_props, "engine", text="")
-        box.prop(scene_props, "loop_preview")
+        row.prop(scene_props, "loop_preview")
         box.prop(scene_props, "mirror_edits")
         rbw = context.scene.rigidbody_world
-        if rbw is not None and scene_props.engine == "BLENDER":
+        if rbw is not None and not scene_props.loop_preview:
             col = box.column(align=True)
             if hasattr(rbw, "substeps_per_frame"):
                 col.prop(rbw, "substeps_per_frame", text="Substeps")
