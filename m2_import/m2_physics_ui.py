@@ -1335,7 +1335,7 @@ class VIEW3D_PT_m2_physics(Panel):
                 else:
                     scol.prop(s, "p1", text="Centre")
                     scol.prop(s, "rotation")
-                    scol.prop(s, "half_extents")
+                    scol.prop(s, "size")
             if len(props.shapes) > 1:
                 mat = sbox.column(align=True)
                 mat.prop(s, "friction")

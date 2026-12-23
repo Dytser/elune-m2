@@ -326,6 +326,15 @@ def _set_rotation(self, value):
         self.p2 = Vector(self.p1) + rot @ _Z * length
 
 
+def _get_size(self):
+    return [2.0 * v for v in self.half_extents]
+
+
+def _set_size(self, value):
+    # The file keeps half extents, so this writes them. Their update callback mirrors it.
+    self.half_extents = [max(float(v), 0.001) * 0.5 for v in value]
+
+
 class M2PhysShapeProps(PropertyGroup):
     kind: EnumProperty(name="Shape", items=SHAPE_KIND_ITEMS, default="CAPSULE",
                        description="Collision shape: capsule, sphere or box",
@@ -346,9 +355,14 @@ class M2PhysShapeProps(PropertyGroup):
                           update=_mirrored(_on_body_changed, "radius", shape=True))
     half_extents: FloatVectorProperty(name="Half Size", size=3, subtype="XYZ",
                                       unit="LENGTH", precision=4, min=0.0005,
-                                      description="Half the box size along each of its own axes. "
-                                                  "A value of 0.05 makes the box 0.1 wide",
+                                      description="What the file stores: half the box size along "
+                                                  "each of its own axes. The panel shows Size, "
+                                                  "which is twice this",
                                       default=(0.05, 0.05, 0.05), update=_mirrored(_on_body_changed, "half_extents", shape=True))
+    size: FloatVectorProperty(name="Size", size=3, subtype="XYZ", unit="LENGTH", precision=4,
+                              description="Full width, height and depth of the box along its "
+                                          "own axes",
+                              get=_get_size, set=_set_size)
     box_axes: FloatVectorProperty(name="Box Axes", size=9, default=phys.IDENTITY_AXES,
                                   update=_mirrored(_on_body_changed, "box_axes", shape=True))
     # What the panel edits; see _get_rotation.
@@ -1062,6 +1076,7 @@ def rebuild_body(context, obj):
         return
     props = obj.m2_phys_body
     rebuild_body_mesh(obj)
+    lock_root(obj)
     arm = _rig_armature(obj)
     dynamic = props.body_type == "DYNAMIC"
     coll = next((c for c in obj.users_collection if c.m2_phys_rig.is_rig), None)
@@ -1093,10 +1108,21 @@ def rebuild_body(context, obj):
         rb.collision_collections = [False] * 20
 
 
+def lock_root(obj):
+    """The root anchor stays on its bone. The game puts a bone at the origin of its body, so a
+    moved root shifts the bone and every joint that hangs from it. The lock stops G and R in
+    the viewport; it does not move an imported root and the user can unlock it by hand."""
+    if obj.m2_phys_body.body_type == "ROOT":
+        obj.lock_location = (True, True, True)
+        obj.lock_rotation = (True, True, True)
+        obj.lock_scale = (True, True, True)
+
+
 def set_collision_layers(coll):
     """Bodies hit each other, as in the game, where overlapping bodies push
     apart. Kinematic bodies sit on every layer; shapeless anchors on none."""
     for obj in rig_bodies(coll):
+        lock_root(obj)
         if obj.rigid_body is None:
             continue
         if obj.m2_phys_body.body_type == "DYNAMIC":
@@ -1313,7 +1339,7 @@ def sync_constraint(context, empty):
             setattr(con, "limit_lin_%s_upper" % axis, reach)
             setattr(con, "use_limit_ang_" + axis, False)
 
-    empty.empty_display_type = "ARROWS"
+    empty.empty_display_type = "SINGLE_ARROW"        # along the joint's Z axis, the cone axis
     empty.empty_display_size = 0.04
     empty.show_in_front = True
     coll = next((c for c in empty.users_collection if c.m2_phys_rig.is_rig), None)
@@ -1343,6 +1369,7 @@ def new_body(context, coll, name, world_matrix: Matrix, body_type="DYNAMIC", bon
         if body_type != "DYNAMIC":          # retail anchors: [1, 1, 0, 0, 0.5]
             props.unk1 = 0.0
             props.x28 = 0.5
+    lock_root(obj)
     return obj
 
 
@@ -1647,6 +1674,7 @@ def _depsgraph_keep_scale(scene, depsgraph=None):
             arm = _rig_armature(obj)
             if arm is not None and any(abs(c - 1.0) > 1e-3 for c in arm.matrix_world.to_scale()):
                 continue                      # a scaled armature makes basis scale mean something else
+            lock_root(obj)
             if not all(obj.lock_scale):
                 obj.lock_scale = (True, True, True)
             if any(abs(c - 1.0) > 1e-4 for c in obj.scale):
