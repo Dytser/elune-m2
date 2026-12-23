@@ -36,6 +36,11 @@ COLLIDE_STEPS = 4                          # collision passes per frame (they co
 MAX_SUBSTEPS = 64
 CONTACT_SLOP = 1e-4
 CONTACT_PUSH = 0.6                         # share of a penetration removed per pass
+# After a start, a loop wrap or a scrub the animation may put a collider inside a body at
+# once. A hard push would snap the body out in one frame. For SETTLE_FRAMES the push
+# starts at SOFT_PUSH and grows to CONTACT_PUSH, so the body slides out instead.
+SOFT_PUSH = 0.04
+SETTLE_FRAMES = 10
 # Fitted against the Blender preview on a ring-down test (7 value sets): the Blender
 # body behaves as if it had about 10 percent more inertia than the shape sum gives
 # (its collision hull is a box-like shape). The swing time then agrees to a few percent.
@@ -520,7 +525,7 @@ def _bound(body, pos, rot):
     return best
 
 
-def _collide(run, t):
+def _collide(run, t, push=CONTACT_PUSH):
     """Push overlapping bodies apart: rotate dynamic bodies about their pivots."""
     colliders = run["colliders"]
     if len(colliders) < 2 or not run["dynamics"]:
@@ -545,10 +550,10 @@ def _collide(run, t):
                     hit = _contact(sa, a_pts, qa, sb, _shape_world(b, sb, pb, qb), qb)
                     if hit is None:
                         continue
-                    _resolve(a, b, hit, run)
+                    _resolve(a, b, hit, push)
 
 
-def _resolve(a, b, hit, run):
+def _resolve(a, b, hit, push):
     """Push body A along the normal and body B against it, then cancel the approach speed.
     A dynamic body can only turn about its pivot, so each push is a small rotation."""
     depth, n, point = hit
@@ -566,7 +571,7 @@ def _resolve(a, b, hit, run):
         arm = axis.length
         if arm < 1e-9:
             continue
-        angle = max(-0.3, min(0.3, sign * depth * CONTACT_PUSH * (inv / total) / arm))
+        angle = max(-0.3, min(0.3, sign * depth * push * (inv / total) / arm))
         rot = _from_rotvec(axis * (angle / arm))
         body.q = (rot @ body.q).normalized()
         body.pos = body.pivot - body.q @ body.joint.b_pos
@@ -604,6 +609,11 @@ def _step_frame(run, dt, carry=False):
     steps = _substeps(run, dt)
     h = dt / steps
     collide_every = max(1, steps // COLLIDE_STEPS)
+    settle = run.get("settle", 0)
+    ramp = 1.0 - settle / SETTLE_FRAMES
+    push = SOFT_PUSH + (CONTACT_PUSH - SOFT_PUSH) * ramp
+    if settle:
+        run["settle"] = settle - 1
     for step in range(1, steps + 1):
         t0, t = (step - 1) / steps, step / steps
         for body in dynamics:
@@ -641,7 +651,7 @@ def _step_frame(run, dt, carry=False):
             _limit(body, qa)
             body.pos = pivot - body.q @ j.b_pos
         if step % collide_every == 0 or step == steps:
-            _collide(run, t)
+            _collide(run, t, push)
 
 
 def _write(run):
@@ -820,6 +830,7 @@ def _frame(run, scene, depsgraph):
             body.pose0 = body.pose1
         _reset_state(run)
         run["pending"] = False
+        run["settle"] = SETTLE_FRAMES
         run["restart"] = "%s at frame %d" % (why, frame)
     elif loop and _is_wrap(scene, last, frame, playing):
         old = {b.obj: (b.pos, b.q) for b in run["dynamics"]}
@@ -828,6 +839,7 @@ def _frame(run, scene, depsgraph):
         for body in run["kinematics"]:
             body.pose0 = body.pose1                    # the jump is a teleport, not a speed
         _carry_over(run, old)
+        run["settle"] = SETTLE_FRAMES
         _step_frame(run, dt)
         run["loops"] = run.get("loops", 0) + 1
     elif last < frame <= last + 8:                     # a slow redraw may skip frames
@@ -836,6 +848,7 @@ def _frame(run, scene, depsgraph):
         for body in run["kinematics"]:
             body.pose0 = body.pose1
         _reset_state(run)
+        run["settle"] = SETTLE_FRAMES
         why = "loop is off" if (frame < last and not loop and _is_wrap(scene, last, frame, playing)) \
             else "jump from frame %d to %d" % (last, frame)
         run["restart"] = "%s (playing: %s)" % (why, playing)
