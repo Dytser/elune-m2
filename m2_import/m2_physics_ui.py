@@ -976,6 +976,9 @@ class M2PHYS_OT_preview_start(Operator):
         except RuntimeError:
             pass
         msg = "Preview running (build %s): %d bones follow their bodies." % (phys_rig.BUILD, wired)
+        fitted = phys_solver._RUN.get("range") if own else None
+        if fitted:
+            msg += " Playback range set to %d-%d for the preview." % fitted
         if skipped:
             msg += " The own solver skips %d joint(s) of an unsupported type." % len(skipped)
         if warnings:

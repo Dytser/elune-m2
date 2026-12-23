@@ -29,6 +29,7 @@ SIM_PREFIX = "phys_sim_"
 SIM_CONSTRAINT = "m2phys_sim"
 _WORLD_PROP = "m2_phys_world_enabled"     # scene property: the rigid-body world switch to give back
 _ACTIVE_PROP = "m2_phys_solver"           # scene property: a solver preview runs
+_RANGE_PROP = "m2_phys_range"             # scene property: the playback range to give back
 
 SUPPORTED_JOINTS = {"SHOULDER", "SPHERICAL", "WELD"}
 COLLIDE_STEPS = 4                          # collision passes per frame (they cost the most)
@@ -269,7 +270,7 @@ def _refresh(run):
         true_mass = max(phys_rig.body_mass(body.obj), 1e-12)
         body.mass = max(true_mass, 1e-4)                 # Bullet is given at least this
         floor = body.mass / true_mass
-        body.inertia = max(_local_inertia(body.obj, joint.b_pos) * floor * INERTIA_FIT, 1e-12)
+        body.inertia = max(_local_inertia(body.obj, joint.b_pos) * floor * INERTIA_FIT, 1e-9)
         body.gravity = g * props.unk0
         body.lin_rate = -math.log(max(1.0 - phys_rig._linear_damping(props), 1e-6))
         body.ang_rate = -math.log(max(1.0 - phys_rig._angular_damping(props), 1e-6))
@@ -689,15 +690,32 @@ def _on_frame(scene, depsgraph=None):
         _frame(run, scene, depsgraph or bpy.context.evaluated_depsgraph_get())
     except Exception as exc:  # noqa: BLE001 - a handler must never raise into playback
         if not run.get("failed"):
-            run["failed"] = True
-            print("[phys] solver stopped:", exc)
             import traceback
             traceback.print_exc()
+        run["failed"] = True
+        run["error"] = "%s: %s" % (type(exc).__name__, exc)
 
 
 def _is_playing() -> bool:
     screen = bpy.context.screen
     return bool(screen and screen.is_animation_playing)
+
+
+def _finite(v) -> bool:
+    return all(math.isfinite(c) for c in v)
+
+
+def _guard(run):
+    """A body that blew up goes back to its rest place instead of vanishing."""
+    for body in run["dynamics"]:
+        if not (_finite(body.pos) and _finite(body.q) and _finite(body.w)):
+            pivot, qa = _pivot_of(body, 1.0)
+            _place(body, qa, pivot)
+            body.w = Vector((0.0, 0.0, 0.0))
+            run["unstable"] = run.get("unstable", 0) + 1
+        elif body.w.length > 2000.0:
+            body.w *= 2000.0 / body.w.length
+            run["unstable"] = run.get("unstable", 0) + 1
 
 
 def _play_range(scene):
@@ -722,6 +740,7 @@ def _frame(run, scene, depsgraph):
     frame = scene.frame_current
     fps = scene.render.fps / max(scene.render.fps_base, 1e-6)
     dt = 1.0 / max(fps, 1.0)
+    _check_swap(run, scene)
     last = run["last"]
     if last == frame and not run["pending"]:
         return
@@ -731,7 +750,7 @@ def _frame(run, scene, depsgraph):
     playing = _is_playing()
     loop = scene.m2_physics.loop_preview
     if last is None or run["pending"]:
-        why = "start" if last is None else "edit"
+        why = "start" if last is None else run.pop("why", "edit")
         for body in run["kinematics"]:
             body.pose0 = body.pose1
         _reset_state(run)
@@ -756,6 +775,7 @@ def _frame(run, scene, depsgraph):
             else "jump from frame %d to %d" % (last, frame)
         run["restart"] = "%s (playing: %s)" % (why, playing)
     run["last"] = frame
+    _guard(run)
     _write(run)
 
 
@@ -763,9 +783,13 @@ def status() -> str:
     """One line for the panel: what the solver did last."""
     if not _RUN:
         return ""
+    if _RUN.get("error"):
+        return "Solver error: " + _RUN["error"]
     text = "Loops carried: %d" % _RUN.get("loops", 0)
     if _RUN.get("restart"):
         text += ". Last restart: " + _RUN["restart"]
+    if _RUN.get("unstable"):
+        text += ". Unstable steps: %d" % _RUN["unstable"]
     return text
 
 
@@ -787,6 +811,41 @@ def poke():
         _RUN["pending"] = True
 
 
+def _action_name(arm):
+    ad = arm.animation_data if arm is not None else None
+    return ad.action.name if ad is not None and ad.action is not None else ""
+
+
+def _action_span(arm):
+    """First and last key frame of the armature's action, or None."""
+    from .action_fp import _fcurves
+    ad = arm.animation_data if arm is not None else None
+    action = ad.action if ad is not None else None
+    if action is None:
+        return None
+    frames = [kp.co[0] for fc in _fcurves(action) for kp in fc.keyframe_points]
+    if not frames:
+        return None
+    lo, hi = int(math.floor(min(frames))), int(math.ceil(max(frames)))
+    return lo, max(hi, lo + 1)
+
+
+def fit_range(scene, arm):
+    """Loop Animation: play exactly the clip. Without it the timeline would run past a
+    short clip, or stay on the first frames when the scene range is still 0 to 1.
+    The old range goes back when the preview stops. A preview range is the user's own
+    choice, so it stays."""
+    if scene.use_preview_range or not scene.m2_physics.loop_preview:
+        return None
+    span = _action_span(arm)
+    if span is None:
+        return None
+    if scene.get(_RANGE_PROP) is None:
+        scene[_RANGE_PROP] = [scene.frame_start, scene.frame_end]
+    scene.frame_start, scene.frame_end = span
+    return span
+
+
 def start(context, coll):
     """Begin a solver preview. Returns the number of bodies it simulates and the
     names of joints it cannot handle."""
@@ -806,6 +865,8 @@ def start(context, coll):
     run["kinematics"] = list(kin.values())
     if not dynamics:
         return 0, unsupported
+    run["action"] = _action_name(arm)
+    run["range"] = fit_range(scene, arm)
     for body in dynamics:
         empty = bpy.data.objects.new(SIM_PREFIX + (body.obj.m2_phys_body.bone or body.obj.name), None)
         coll.objects.link(empty)
@@ -849,6 +910,10 @@ def stop(scene=None):
             del scene[_WORLD_PROP]
         if scene.get(_ACTIVE_PROP) is not None:
             del scene[_ACTIVE_PROP]
+        saved = scene.get(_RANGE_PROP)
+        if saved is not None:
+            scene.frame_start, scene.frame_end = int(saved[0]), int(saved[1])
+            del scene[_RANGE_PROP]
 
 
 @bpy.app.handlers.persistent
@@ -856,11 +921,44 @@ def _load_post(_dummy):
     """A saved file may carry a half-finished solver preview: clean it up."""
     _RUN.clear()
     for scene in bpy.data.scenes:
-        if scene.get(_ACTIVE_PROP) is not None or scene.get(_WORLD_PROP) is not None:
+        if (scene.get(_ACTIVE_PROP) is not None or scene.get(_WORLD_PROP) is not None
+                or scene.get(_RANGE_PROP) is not None):
             stop(scene)
 
 
+_SWAP_BUSY = [False]
+
+
+def _check_swap(run, scene):
+    coll = bpy.data.collections.get(run["coll"])
+    arm = coll.m2_phys_rig.armature if coll is not None else None
+    name = _action_name(arm)
+    if name != run.get("action"):
+        run["action"] = name
+        fit_range(scene, arm)
+        run["pending"] = True
+        run["why"] = "new animation"
+
+
+@bpy.app.handlers.persistent
+def _depsgraph_swap(scene, depsgraph=None):
+    """The user picked another animation during the preview: fit the range to it and
+    start the physics again, because the old state belongs to the old clip."""
+    run = _RUN
+    if not run or _SWAP_BUSY[0] or run.get("scene") != scene:
+        return
+    _SWAP_BUSY[0] = True
+    try:
+        _check_swap(run, scene)
+    except Exception:  # noqa: BLE001 - a handler must never raise into the viewport
+        pass
+    finally:
+        _SWAP_BUSY[0] = False
+
+
 def register_handlers():
+    if _depsgraph_swap not in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.append(_depsgraph_swap)
     if _on_frame not in bpy.app.handlers.frame_change_post:
         bpy.app.handlers.frame_change_post.append(_on_frame)
     if _load_post not in bpy.app.handlers.load_post:
@@ -868,6 +966,8 @@ def register_handlers():
 
 
 def unregister_handlers():
+    if _depsgraph_swap in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(_depsgraph_swap)
     if _on_frame in bpy.app.handlers.frame_change_post:
         bpy.app.handlers.frame_change_post.remove(_on_frame)
     if _load_post in bpy.app.handlers.load_post:
