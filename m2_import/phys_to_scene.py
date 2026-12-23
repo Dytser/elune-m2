@@ -257,9 +257,9 @@ def build_rig(context, doc: phys.PhysDoc, arm_obj, model_name: str,
     if old is not None and old.m2_phys_rig.armature == arm_obj:
         phys_rig.stop_playback(context)
         phys_rig.clear_follow(arm_obj, old)
-        for obj in list(old.objects):
+        for obj in list(old.all_objects):
             phys_rig.remove_object(obj)
-        bpy.data.collections.remove(old)
+        phys_rig.remove_rig_collection(old)
 
     coll = phys_rig.ensure_rig(context, arm_obj, model_name)
     rig = coll.m2_phys_rig
@@ -342,6 +342,7 @@ def build_rig(context, doc: phys.PhysDoc, arm_obj, model_name: str,
             props.rest_matrix = [v for row in phys_rig.rest_world(empty) for v in row]
         made += 1
 
+    phys_rig.organize(coll, fresh_only=True)
     phys_rig.set_collision_layers(coll)
     print("[phys] built rig '%s' (%s): %d bodies, %d joints"
           % (coll.name, phys.summary(doc), len(bodies), made), flush=True)

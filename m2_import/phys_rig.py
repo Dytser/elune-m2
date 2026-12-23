@@ -178,10 +178,10 @@ def _apply_body(context, obj, field=""):
             rb.restitution = props.shapes[0].restitution
         if field not in ("mass", "density", "unk1", "x1c"):
             return
-    for coll in obj.users_collection:           # spring strength follows mass
-        if coll.m2_phys_rig.is_rig:
-            for joint in joints_of(coll, obj):
-                sync_constraint(context, joint)
+    coll = rig_of(obj)                          # spring strength follows mass
+    if coll is not None:
+        for joint in joints_of(coll, obj):
+            sync_constraint(context, joint)
 
 
 def apply_joint(context, empty, field=""):
@@ -612,6 +612,32 @@ def rig_collections():
     return [c for c in bpy.data.collections if c.m2_phys_rig.is_rig]
 
 
+# Group collections sit inside a rig collection and hold one anchor with its chains. They
+# carry the rig's name in this custom property, so any object finds its rig from any level.
+GROUP_KEY = "m2_phys_group"
+FRESH_KEY = "m2_phys_fresh"
+COLLISION_GROUP = "Collision"
+
+
+def rig_of(obj):
+    """The rig collection that holds ``obj``, directly or in a group collection."""
+    for c in obj.users_collection:
+        if c.m2_phys_rig.is_rig:
+            return c
+        owner = bpy.data.collections.get(c.get(GROUP_KEY, ""))
+        if owner is not None and owner.m2_phys_rig.is_rig:
+            return owner
+    return None
+
+
+def remove_rig_collection(coll):
+    """Delete a rig collection with its group collections. The objects stay: the caller
+    removes them first."""
+    for child in list(coll.children_recursive):
+        bpy.data.collections.remove(child)
+    bpy.data.collections.remove(coll)
+
+
 def active_armature(context):
     for cand in (context.active_object, getattr(context, "object", None)):
         if cand is not None and cand.type == "ARMATURE":
@@ -621,9 +647,9 @@ def active_armature(context):
             return obj
     obj = context.active_object
     if is_body(obj) or is_joint(obj):
-        for coll in obj.users_collection:
-            if coll.m2_phys_rig.is_rig and coll.m2_phys_rig.armature is not None:
-                return coll.m2_phys_rig.armature
+        coll = rig_of(obj)
+        if coll is not None and coll.m2_phys_rig.armature is not None:
+            return coll.m2_phys_rig.armature
     arms = [o for o in context.scene.objects if o.type == "ARMATURE"]
     return arms[0] if len(arms) == 1 else None
 
@@ -637,10 +663,8 @@ def find_rig(context, armature=None):
             if coll.m2_phys_rig.armature == armature:
                 return coll
     obj = context.active_object
-    if obj is not None:
-        for coll in obj.users_collection:
-            if coll.m2_phys_rig.is_rig:
-                return coll
+    if obj is not None and rig_of(obj) is not None:
+        return rig_of(obj)
     return rigs[0] if len(rigs) == 1 and armature is None else None
 
 
@@ -664,15 +688,16 @@ def is_rig_object(obj) -> bool:
     """Anything that belongs to a physics rig and must stay out of the model."""
     if is_body(obj) or is_joint(obj) or obj.get("m2_phys_follow_helper"):
         return True
-    return any(c.name.endswith(COLLECTION_SUFFIX) for c in obj.users_collection)
+    return rig_of(obj) is not None or any(
+        c.name.endswith(COLLECTION_SUFFIX) for c in obj.users_collection)
 
 
 def rig_bodies(coll):
-    return [o for o in coll.objects if is_body(o)]
+    return [o for o in coll.all_objects if is_body(o)]
 
 
 def rig_joints(coll):
-    return [o for o in coll.objects if is_joint(o)]
+    return [o for o in coll.all_objects if is_joint(o)]
 
 
 def root_body(coll):
@@ -804,8 +829,8 @@ def _marker_geometry(size=0.015):
 
 
 def _polytope_vertices(obj, index):
-    for coll in obj.users_collection:
-        if not coll.m2_phys_rig.is_rig:
+    for coll in [rig_of(obj)]:
+        if coll is None:
             continue
         raw = parse_raw_chunks(coll.m2_phys_rig.raw_chunks).get("PLYT")
         if raw:
@@ -1060,10 +1085,8 @@ def _world_matrix_of_bone(arm, bone_name):
 
 
 def _rig_armature(obj):
-    for coll in obj.users_collection:
-        if coll.m2_phys_rig.is_rig:
-            return coll.m2_phys_rig.armature
-    return None
+    coll = rig_of(obj)
+    return coll.m2_phys_rig.armature if coll is not None else None
 
 
 def _game_drag(props):
@@ -1103,7 +1126,7 @@ def rebuild_body(context, obj):
     lock_root(obj)
     arm = _rig_armature(obj)
     dynamic = props.body_type == "DYNAMIC"
-    coll = next((c for c in obj.users_collection if c.m2_phys_rig.is_rig), None)
+    coll = rig_of(obj)
     if dynamic and coll is not None:
         attach_to_bone(obj, arm, anchor_bone_for(coll, arm, props.bone))
     else:
@@ -1367,7 +1390,7 @@ def sync_constraint(context, empty):
     empty.empty_display_size = 0.04
     show_joint_arrow(empty)
     empty.show_in_front = True
-    coll = next((c for c in empty.users_collection if c.m2_phys_rig.is_rig), None)
+    coll = rig_of(empty)
     arm = coll.m2_phys_rig.armature if coll is not None else None
     child = props.body_b if usable else None
     if child is not None and arm is not None:
@@ -1384,6 +1407,7 @@ def new_body(context, coll, name, world_matrix: Matrix, body_type="DYNAMIC", bon
     me = bpy.data.meshes.new(name + "_mesh")
     obj = bpy.data.objects.new(name, me)
     coll.objects.link(obj)
+    obj[FRESH_KEY] = True                    # organize() names it and files it, once
     obj.matrix_world = world_matrix
     obj.lock_scale = (True, True, True)
     with suppress_updates():
@@ -1411,6 +1435,7 @@ def new_joint(context, coll, name, world_matrix: Matrix, body_a, body_b,
               joint_type="SHOULDER", **values):
     empty = bpy.data.objects.new(name, None)
     coll.objects.link(empty)
+    empty[FRESH_KEY] = True
     empty.matrix_world = world_matrix
     with suppress_updates():
         props = empty.m2_phys_joint
@@ -1429,6 +1454,103 @@ def joints_of(coll, body):
             if j.m2_phys_joint.body_a == body or j.m2_phys_joint.body_b == body]
 
 
+# ---------------------------------------------------------------------------
+# Names and collections
+# ---------------------------------------------------------------------------
+# The bone name comes first and the kind of object last, so the outliner (which sorts by name)
+# puts a body and its joint side by side. A root starts with an underscore and sorts first.
+
+def anchor_of(coll, body):
+    """The anchor body a dynamic body hangs from (follow the joints up), or None."""
+    seen = set()
+    while body is not None and body.m2_phys_body.body_type == "DYNAMIC" and body not in seen:
+        seen.add(body)
+        parent = None
+        for joint in rig_joints(coll):
+            jp = joint.m2_phys_joint
+            if jp.body_b == body and jp.body_a is not None:
+                parent = jp.body_a
+                break
+        body = parent
+    if body is not None and body.m2_phys_body.body_type != "DYNAMIC":
+        return body
+    return None
+
+
+def _has_chain(coll, anchor):
+    return any(j.m2_phys_joint.body_a == anchor and j.m2_phys_joint.body_b is not None
+               and j.m2_phys_joint.body_b.m2_phys_body.body_type == "DYNAMIC"
+               for j in rig_joints(coll))
+
+
+def physics_name(obj):
+    """The name an object should have, from its bone. None when it has no bone to name it."""
+    if is_joint(obj):
+        body = obj.m2_phys_joint.body_b
+        bone = body.m2_phys_body.bone if body is not None else ""
+        return bone + "_joint" if bone else None
+    props = obj.m2_phys_body
+    if props.body_type == "ROOT":
+        return "_%s_root" % props.bone if props.bone else "_root"
+    if not props.bone:
+        return None
+    if props.body_type == "DYNAMIC":
+        return props.bone + "_body"
+    return props.bone + ("_collider" if len(props.shapes) else "_anchor")
+
+
+def _group_collection(coll, name):
+    for child in coll.children:
+        if child.get(GROUP_KEY) == coll.name and child.name.split(".")[0] == name:
+            return child
+    group = bpy.data.collections.new(name)
+    group[GROUP_KEY] = coll.name
+    coll.children.link(group)
+    return group
+
+
+def organize(coll, fresh_only=False):
+    """Name every physics object from its bone and file it in the collection of its anchor.
+    ``fresh_only`` leaves old objects alone: it handles objects made since the last call.
+    Returns the number of objects renamed or moved."""
+    objects = [o for o in coll.all_objects if is_body(o) or is_joint(o)]
+    if fresh_only:
+        objects = [o for o in objects if o.get(FRESH_KEY)]
+    changed = 0
+    for obj in objects:
+        name = physics_name(obj)
+        if name is not None and obj.name != name:
+            obj.name = name
+            changed += 1
+        if is_joint(obj):
+            body = obj.m2_phys_joint.body_b
+            anchor = anchor_of(coll, body) if body is not None else None
+        else:
+            kind = obj.m2_phys_body.body_type
+            anchor = obj if kind == "ROOT" else anchor_of(coll, obj)
+            if kind == "KINEMATIC" and not _has_chain(coll, obj):
+                anchor = None
+        if anchor is not None:
+            target = _group_collection(coll, anchor.m2_phys_body.bone or "Root")
+        elif is_body(obj) and obj.m2_phys_body.body_type == "KINEMATIC":
+            target = _group_collection(coll, COLLISION_GROUP)
+        else:
+            target = coll
+        # Blender's own rigid-body collections also list the object: leave those alone.
+        mine = [c for c in obj.users_collection if c.m2_phys_rig.is_rig or GROUP_KEY in c]
+        if mine != [target]:
+            for c in mine:
+                c.objects.unlink(obj)
+            target.objects.link(obj)
+            changed += 1
+        if FRESH_KEY in obj:
+            del obj[FRESH_KEY]
+    for group in [c for c in coll.children_recursive if GROUP_KEY in c]:
+        if not group.all_objects and not group.children:
+            bpy.data.collections.remove(group)
+    return changed
+
+
 def detach_from_world(obj):
     """Take an object out of the rigid-body world cleanly. Deleting a body
     that a constraint still points at leaves Bullet with a dangling reference
@@ -1437,8 +1559,8 @@ def detach_from_world(obj):
     scene = bpy.context.scene
     rbw = scene.rigidbody_world if scene is not None else None
     if is_body(obj):
-        for coll in obj.users_collection:
-            if coll.m2_phys_rig.is_rig:
+        for coll in [rig_of(obj)]:
+            if coll is not None:
                 for joint in joints_of(coll, obj):
                     con = joint.rigid_body_constraint
                     if con is not None:
@@ -1775,7 +1897,7 @@ def clear_follow(arm, coll=None, keep_loop=False):
                 pb.constraints.remove(con)
                 removed += 1
     helpers = [o for o in bpy.data.objects if o.get("m2_phys_follow_helper")
-               and (coll is None or coll in o.users_collection)]
+               and (coll is None or rig_of(o) == coll)]
     for helper in helpers:
         bpy.data.objects.remove(helper, do_unlink=True)
     return removed

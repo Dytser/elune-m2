@@ -309,6 +309,7 @@ def _topo_sorted(bones):
 
 
 def _refresh(context, coll):
+    phys_rig.organize(coll, fresh_only=True)        # new objects only; old names stay
     phys_rig.set_collision_layers(coll)
     phys_rig.sanitize_constraints(context.scene, context.view_layer)
     phys_rig.reset_simulation(context)
@@ -334,7 +335,7 @@ def _previewing(arm) -> bool:
 
 
 def _rig_of(obj):
-    return next((c for c in obj.users_collection if c.m2_phys_rig.is_rig), None)
+    return phys_rig.rig_of(obj)
 
 
 def _group_for(context):
@@ -565,8 +566,8 @@ class M2PHYS_OT_connect(Operator):
         child = context.active_object
         parent = next(o for o in context.selected_objects
                       if phys_rig.is_body(o) and o != child)
-        coll = next((c for c in child.users_collection if c.m2_phys_rig.is_rig), None)
-        if coll is None or coll not in parent.users_collection:
+        coll = phys_rig.rig_of(child)
+        if coll is None or phys_rig.rig_of(parent) != coll:
             self.report({"ERROR"}, "Both bodies must belong to the same rig.")
             return {"CANCELLED"}
         if any(j.m2_phys_joint.body_a in (child, parent) and j.m2_phys_joint.body_b in (child, parent)
@@ -631,7 +632,7 @@ class M2PHYS_OT_mirror(Operator):
                                 src.m2_phys_body.bone,
                                 " (looked for '%s')" % other if other else ""))
                 return {"CANCELLED"}
-        if coll not in dst.users_collection:
+        if phys_rig.rig_of(dst) != coll:
             self.report({"ERROR"}, "Both bodies must belong to the same rig.")
             return {"CANCELLED"}
         if dst.m2_phys_body.body_type == "ROOT" or src.m2_phys_body.body_type == "ROOT":
@@ -706,6 +707,24 @@ class M2PHYS_OT_mirror(Operator):
         return {"FINISHED"}
 
 
+class M2PHYS_OT_organize(Operator):
+    """Name every physics object from its bone (Breast_L_body, Breast_L_joint) and put it
+    in the collection of the anchor it hangs from. Colliders go in a Collision collection"""
+    bl_idname = "m2phys.organize"
+    bl_label = "Organize"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return phys_rig.find_rig(context) is not None
+
+    def execute(self, context):
+        coll = phys_rig.find_rig(context)
+        changed = phys_rig.organize(coll)
+        self.report({"INFO"}, "Organized the rig: %d change(s)." % changed)
+        return {"FINISHED"}
+
+
 class M2PHYS_OT_set_root(Operator):
     """Make the active body the rig's Root Anchor (written first in the file).
     The old root becomes an ordinary anchor; both follow their bones"""
@@ -719,7 +738,7 @@ class M2PHYS_OT_set_root(Operator):
 
     def execute(self, context):
         obj = context.active_object
-        coll = next((c for c in obj.users_collection if c.m2_phys_rig.is_rig), None)
+        coll = phys_rig.rig_of(obj)
         _begin_edit(context, coll)
         with at_rest(context):
             for other in (phys_rig.rig_bodies(coll) if coll else []):
@@ -840,10 +859,10 @@ class M2PHYS_OT_delete(Operator):
                 doomed.add(obj)
             elif phys_rig.is_body(obj):
                 doomed.add(obj)
-                for coll in obj.users_collection:
-                    if coll.m2_phys_rig.is_rig:
-                        doomed.update(phys_rig.joints_of(coll, obj))
-            colls.update(c for c in obj.users_collection if c.m2_phys_rig.is_rig)
+                if phys_rig.rig_of(obj) is not None:
+                    doomed.update(phys_rig.joints_of(phys_rig.rig_of(obj), obj))
+            if phys_rig.rig_of(obj) is not None:
+                colls.add(phys_rig.rig_of(obj))
         for coll in colls:
             phys_rig.clear_follow(coll.m2_phys_rig.armature, coll)
         n = len(doomed)
@@ -870,9 +889,9 @@ class M2PHYS_OT_remove_rig(Operator):
     def execute(self, context):
         coll = phys_rig.find_rig(context)
         _begin_edit(context, coll)
-        for obj in list(coll.objects):
+        for obj in list(coll.all_objects):
             phys_rig.remove_object(obj)
-        bpy.data.collections.remove(coll)
+        phys_rig.remove_rig_collection(coll)
         phys_rig.reset_simulation(context)
         return {"FINISHED"}
 
@@ -901,7 +920,7 @@ class M2PHYS_OT_select_rig(Operator):
         with _object_mode(context):
             for o in context.view_layer.objects:
                 o.select_set(False)
-            for o in coll.objects:
+            for o in coll.all_objects:
                 if o.get("m2_phys_follow_helper"):
                     continue
                 o.hide_set(False)
@@ -1204,7 +1223,7 @@ class VIEW3D_PT_m2_physics(Panel):
         box = layout.box()
         legacy = [c for c in bpy.data.collections
                   if c.name.endswith(phys_rig.COLLECTION_SUFFIX) and not c.m2_phys_rig.is_rig
-                  and any(o.rigid_body is not None for o in c.objects)]
+                  and any(o.rigid_body is not None for o in c.all_objects)]
         if legacy:
             col = box.column(align=True)
             col.label(text="Old-format rig: %s" % legacy[0].name, icon="ERROR")
@@ -1252,6 +1271,7 @@ class VIEW3D_PT_m2_physics(Panel):
         row.label(text=(bp.bone if bp is not None and bp.bone else (body or joint).name),
                   icon="RIGID_BODY")
         row.operator("m2phys.mirror", text="Mirror", icon="MOD_MIRROR")
+        row.operator("m2phys.organize", text="Organize", icon="OUTLINER_COLLECTION")
         dynamic = bp is not None and bp.body_type == "DYNAMIC"
         spring = jp is not None and jp.joint_type == "SHOULDER"
         if dynamic:
@@ -1442,6 +1462,7 @@ _classes = (
     M2PHYS_OT_add_body,
     M2PHYS_OT_connect,
     M2PHYS_OT_mirror,
+    M2PHYS_OT_organize,
     M2PHYS_OT_set_root,
     M2PHYS_OT_add_shape,
     M2PHYS_OT_remove_shape,
