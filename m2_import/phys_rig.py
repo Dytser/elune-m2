@@ -299,34 +299,54 @@ def _set_rotation(self, value):
 
 class M2PhysShapeProps(PropertyGroup):
     kind: EnumProperty(name="Shape", items=SHAPE_KIND_ITEMS, default="CAPSULE",
+                       description="Collision shape: capsule, sphere or box",
                        update=_mirrored(_on_body_changed, "kind", shape=True))
     # Body-local coordinates. Capsule: p1 -> p2. Sphere / box: p1 is the centre.
     p1: FloatVectorProperty(name="Start", size=3, subtype="XYZ", unit="LENGTH",
-                            precision=4, update=_mirrored(_on_body_changed, "p1", shape=True))
+                            precision=4,
+                            description="Capsule: first end point. Sphere and box: the centre. "
+                                        "Relative to the body",
+                            update=_mirrored(_on_body_changed, "p1", shape=True))
     p2: FloatVectorProperty(name="End", size=3, subtype="XYZ", unit="LENGTH",
-                            precision=4, default=(0.0, 0.0, 0.1), update=_mirrored(_on_body_changed, "p2", shape=True))
+                            precision=4, description="Capsule: second end point",
+                            default=(0.0, 0.0, 0.1), update=_mirrored(_on_body_changed, "p2", shape=True))
     radius: FloatProperty(name="Radius", min=0.0005, default=0.03, unit="LENGTH",
-                          precision=4, update=_mirrored(_on_body_changed, "radius", shape=True))
+                          precision=4,
+                          description="Radius of the capsule or sphere. Scaling the object does "
+                                      "not change it, because scale is locked",
+                          update=_mirrored(_on_body_changed, "radius", shape=True))
     half_extents: FloatVectorProperty(name="Half Size", size=3, subtype="XYZ",
                                       unit="LENGTH", precision=4, min=0.0005,
+                                      description="Half the box size along each of its own axes. "
+                                                  "A value of 0.05 makes the box 0.1 wide",
                                       default=(0.05, 0.05, 0.05), update=_mirrored(_on_body_changed, "half_extents", shape=True))
     box_axes: FloatVectorProperty(name="Box Axes", size=9, default=phys.IDENTITY_AXES,
                                   update=_mirrored(_on_body_changed, "box_axes", shape=True))
     # What the panel edits; see _get_rotation.
     start: FloatVectorProperty(name="Start", size=3, subtype="XYZ", unit="LENGTH",
-                               precision=4, get=_get_start, set=_set_start)
+                               precision=4,
+                               description="Where the capsule begins, relative to the body. "
+                                           "Moving it moves the whole capsule",
+                               get=_get_start, set=_set_start)
     rotation: FloatVectorProperty(name="Rotation", size=3, subtype="EULER", unit="ROTATION",
+                                  description="Capsule: the direction from Start to the far end, "
+                                              "as a tilt about X, then about Y (0 points along Z). "
+                                              "Box: the box rotation. The file stores points and "
+                                              "axes, not angles",
                                   get=_get_rotation, set=_set_rotation)
     length: FloatProperty(name="Length", min=0.0, unit="LENGTH", precision=4,
                           description="Distance between the centres of the two end caps",
                           get=_get_length, set=_set_length)
     friction: FloatProperty(name="Friction", min=0.0, soft_max=1.0, default=0.7,
+                            description="Grip when this shape touches another shape. "
+                                        "0 slides, 1 grips",
                             update=_mirrored(_on_body_changed, "friction", shape=True))
     restitution: FloatProperty(name="Bounciness", min=0.0, soft_max=1.0, default=0.1,
-                               description="Restitution: 0 = dead stop, 1 = perfectly bouncy",
+                               description="How much speed is kept after a hit: 0 = dead stop, 1 = perfectly bouncy",
                                update=_mirrored(_on_body_changed, "restitution", shape=True))
     density: FloatProperty(name="Density", min=0.0001, default=1000.0,
-                           description="Mass per volume. Mass = density x the shape's volume",
+                           description="Mass per volume. The game finds the mass from density and shape size, "
+                                       "so a bigger shape is heavier",
                            update=_mirrored(_on_body_changed, "density", shape=True))
     # Carried through for an exact rewrite.
     unk_hex: StringProperty(default="00000000")
@@ -369,7 +389,8 @@ class M2PhysBodyProps(PropertyGroup):
     shapes: CollectionProperty(type=M2PhysShapeProps)
     active_shape: IntProperty(default=0)
     drag: FloatProperty(name="Drag", min=0.0, soft_max=10.0, default=0.0,
-                        description="Air resistance. Higher values settle faster and swing less",
+                        description="Linear damping (air resistance). Higher values slow the "
+                                    "motion, so the body settles faster and swings less",
                         update=_mirrored(_on_body_changed, "drag"))
     # Retail dynamic bodies carry unk1 = 5..10 and x28 = 0.01 with absolute
     # positions; the one retail rig with unk1 = 0 stores zero positions and
@@ -378,16 +399,18 @@ class M2PhysBodyProps(PropertyGroup):
     unk0: FloatProperty(name="Gravity", default=1.0, soft_min=-1.0, soft_max=2.0,
                         description="How strongly gravity pulls this bone. 1 is full gravity, "
                                     "0 none, a negative value lifts it. The preview uses "
-                                    "the average of all simulated bones",
+                                    "the average of all simulated bones. Called Gravity Scale on the wiki",
                         update=_mirrored(_on_gravity_changed, "unk0"))
     x1c: FloatProperty(name="Inertia Scale", default=1.0, min=0.0, soft_max=2.0,
-                       description="Scales the rotational inertia of the body in the game. "
-                                   "Higher swings faster and settles sooner. Fitted to a video test, "
-                                   "not read from the game",
+                       description="Scales the rotational inertia of the body (wiki: x1c). "
+                                   "Higher swings faster and settles sooner. The preview is "
+                                   "fitted to one video test, not read from the game",
                        update=_mirrored(_on_body_changed, "x1c"))
     unk1: FloatProperty(name="Damping: Angular", default=10.0, min=0.0, soft_max=10.0,
-                        description="How fast the body loses its rotation, per second. Lower "
-                                    "jiggles longer. Damping: Spring also counts",
+                        description="Angular damping: how fast the body loses its rotation. Lower "
+                                    "jiggles longer. Damping: Spring also slows the swing. "
+                                    "0 is not allowed on a moving body (export would write "
+                                    "bone-relative positions)",
                         update=_mirrored(_on_angular_damping, "unk1"))
     x28: FloatProperty(name="x28", default=0.01)
     x2c_hex: StringProperty(default="00000000")
@@ -419,28 +442,35 @@ class M2PhysJointProps(PropertyGroup):
                                       update=_on_ends_changed)
     # shoulder
     lower_twist: FloatProperty(name="Twist Min", default=-10.0, min=-180.0, max=0.0,
-                               description="Degrees of twist about the joint's Z axis",
+                               description="Lowest twist about the joint's Z axis, in degrees (0 or less)",
                                update=_mirrored(_on_joint_changed, "lower_twist"))
     upper_twist: FloatProperty(name="Twist Max", default=10.0, min=0.0, max=180.0,
+                               description="Highest twist about the joint's Z axis, in degrees (0 or more)",
                                update=_mirrored(_on_joint_changed, "upper_twist"))
     cone_angle: FloatProperty(name="Cone Angle", default=20.0, min=0.0, max=180.0,
-                              description="How far the child may swing away from the joint's Z axis, in degrees",
+                              description="How far the part may swing away from the joint's Z axis, in degrees. "
+                                          "A wide cone gives a loose, heavy jiggle",
                               update=_mirrored(_on_joint_changed, "cone_angle"))
-    max_motor_torque: FloatProperty(name="Motor Torque", default=0.0, min=0.0)
+    max_motor_torque: FloatProperty(name="Motor Torque", default=0.0, min=0.0,
+                                    description="Limit on the spring force. 0 is assumed to mean no "
+                                                "limit. Not used by the preview")
     motor_mode: IntProperty(name="Motor Mode", default=1, min=0,
-                            description="1 = spring back to the rest pose (position motor)",
+                            description="1 = spring back to the rest pose (position motor). "
+                                        "Other values are not understood yet",
                             update=_mirrored(_on_joint_changed, "motor_mode"))
     motor_frequency_hz: FloatProperty(
         name="Stiffness (Hz)", default=1.0, min=0.0, soft_max=10.0,
-        description="Spring that pulls the part back to its rest pose. Higher resists wind, "
-                    "movement and collisions more; 0 = free. Retail uses 1 to 3",
+        description="How hard the spring pulls the part back to its rest pose. Higher is "
+                    "stiffer and swings faster; 0 = free. Retail uses 1 to 3. "
+                    "The preview runs at half this value, as the game seems to",
         update=_mirrored(_on_joint_changed, "motor_frequency_hz"))
     motor_damping_ratio: FloatProperty(
         name="Damping: Spring", default=0.7, min=0.0, soft_max=2.0,
-        description="1 settles without wobble, lower wobbles longer", update=_mirrored(_on_joint_changed, "motor_damping_ratio"))
+        description="Damping of the spring. 1 settles without wobble, lower "
+                    "wobbles longer, 0 never settles on its own", update=_mirrored(_on_joint_changed, "motor_damping_ratio"))
     # spherical
     friction_torque: FloatProperty(name="Friction Torque", default=0.0, min=0.0,
-                                   description="Resistance to swinging", update=_mirrored(_on_joint_changed, "friction_torque"))
+                                   description="Resistance to swinging, like friction in a hinge", update=_mirrored(_on_joint_changed, "friction_torque"))
     # weld
     angular_frequency_hz: FloatProperty(name="Spring Frequency", default=0.0, min=0.0,
                                         soft_max=30.0,
@@ -452,8 +482,12 @@ class M2PhysJointProps(PropertyGroup):
                                          description="1 = settles without wobbling, below 1 = wobbles",
                                          update=_mirrored(_on_joint_changed, "angular_damping_ratio"))
     linear_frequency_hz: FloatProperty(name="Linear Frequency", default=0.0, min=0.0,
+                                       description="Weld joint: spring that holds the two bodies together "
+                                                   "along a line. 0 = rigid",
                                        update=_mirrored(_on_joint_changed, "linear_frequency_hz"))
     linear_damping_ratio: FloatProperty(name="Damping: Linear", default=0.0, min=0.0,
+                                        description="Weld joint: damping of the linear spring. "
+                                                    "Not the same as the body's Drag",
                                         update=_mirrored(_on_joint_changed, "linear_damping_ratio"))
     unk70: FloatProperty(default=0.0)
     # revolute / prismatic
