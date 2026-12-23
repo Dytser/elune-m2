@@ -700,6 +700,24 @@ def _is_playing() -> bool:
     return bool(screen and screen.is_animation_playing)
 
 
+def _play_range(scene):
+    if scene.use_preview_range:
+        return scene.frame_preview_start, scene.frame_preview_end
+    return scene.frame_start, scene.frame_end
+
+
+def _is_wrap(scene, last, frame, playing):
+    """True when the timeline ran past its end and came back to the start. A slow
+    redraw can skip frames, so the last frame seen need not be the end frame."""
+    if frame >= last:
+        return False
+    start, end = _play_range(scene)
+    span = max(end - start, 1)
+    near_end = last >= end - max(8, span // 4)
+    near_start = frame <= start + max(8, span // 4)
+    return near_end and near_start and (playing or frame == start)
+
+
 def _frame(run, scene, depsgraph):
     frame = scene.frame_current
     fps = scene.render.fps / max(scene.render.fps_base, 1e-6)
@@ -710,16 +728,16 @@ def _frame(run, scene, depsgraph):
     for body in run["kinematics"]:
         body.pose0 = body.pose1
     _read_kinematic(run, depsgraph)
-    start, end = scene.frame_start, scene.frame_end
     playing = _is_playing()
-    wrapped = (last is not None and frame == start and last == end and playing
-               and scene.m2_physics.loop_preview and frame != last)
+    loop = scene.m2_physics.loop_preview
     if last is None or run["pending"]:
+        why = "start" if last is None else "edit"
         for body in run["kinematics"]:
             body.pose0 = body.pose1
         _reset_state(run)
         run["pending"] = False
-    elif wrapped:
+        run["restart"] = "%s at frame %d" % (why, frame)
+    elif loop and _is_wrap(scene, last, frame, playing):
         old = {b.obj: (b.pos, b.q) for b in run["dynamics"]}
         for b in run["kinematics"]:
             old[b.obj] = b.pose0
@@ -727,14 +745,28 @@ def _frame(run, scene, depsgraph):
             body.pose0 = body.pose1                    # the jump is a teleport, not a speed
         _carry_over(run, old)
         _step_frame(run, dt)
+        run["loops"] = run.get("loops", 0) + 1
     elif last < frame <= last + 8:                     # a slow redraw may skip frames
         _step_frame(run, dt * (frame - last))
     else:                                              # a scrub or a jump: start again
         for body in run["kinematics"]:
             body.pose0 = body.pose1
         _reset_state(run)
+        why = "loop is off" if (frame < last and not loop and _is_wrap(scene, last, frame, playing)) \
+            else "jump from frame %d to %d" % (last, frame)
+        run["restart"] = "%s (playing: %s)" % (why, playing)
     run["last"] = frame
     _write(run)
+
+
+def status() -> str:
+    """One line for the panel: what the solver did last."""
+    if not _RUN:
+        return ""
+    text = "Loops carried: %d" % _RUN.get("loops", 0)
+    if _RUN.get("restart"):
+        text += ". Last restart: " + _RUN["restart"]
+    return text
 
 
 # ---------------------------------------------------------------------------

@@ -1220,9 +1220,15 @@ class VIEW3D_PT_m2_physics(Panel):
         if _previewing(coll.m2_phys_rig.armature):
             box.operator("m2phys.preview_stop", icon="PAUSE", depress=True)
             box.label(text="Tuning values apply while it runs.", icon="INFO")
+            if phys_solver.running():
+                box.label(text="Engine: Own Solver. " + phys_solver.status())
+            else:
+                box.label(text="Engine: Blender Physics. Stop, pick Own Solver, start again.")
         else:
             box.operator("m2phys.preview_start", icon="PLAY")
-        box.prop(scene_props, "engine", text="")
+        row = box.row()
+        row.enabled = not _previewing(coll.m2_phys_rig.armature)
+        row.prop(scene_props, "engine", text="")
         box.prop(scene_props, "loop_preview")
         box.prop(scene_props, "mirror_edits")
         rbw = context.scene.rigidbody_world
