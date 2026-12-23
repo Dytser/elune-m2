@@ -323,8 +323,12 @@ def _substeps(run, dt):
 
 def _read_kinematic(run, depsgraph):
     for body in run["kinematics"]:
-        eval_obj = body.obj.evaluated_get(depsgraph)
-        body.pose1 = _pose(eval_obj.matrix_world)
+        try:
+            matrix = body.obj.evaluated_get(depsgraph).matrix_world
+        except (ValueError, RuntimeError):         # not in this view layer: use its own matrix
+            matrix = body.obj.matrix_world
+            run["fallback"] = True
+        body.pose1 = _pose(matrix)
 
 
 def _body_pose(body, t):
@@ -718,6 +722,67 @@ def _guard(run):
             run["unstable"] = run.get("unstable", 0) + 1
 
 
+def _bend(body):
+    """Angle (radians) the joint is bent from its rest."""
+    j = body.joint
+    _, qa = _pivot_of(body, 1.0)
+    return _rotvec(qa.inverted() @ (body.q @ j.b_rot)).length
+
+
+def _track(run):
+    for body in run["dynamics"]:
+        body.bend = _bend(body)
+        body.max_bend = max(getattr(body, "max_bend", 0.0), body.bend)
+
+
+def report_text() -> str:
+    """Everything needed to see why a preview does not move. Shown by a button."""
+    lines = ["Own solver report"]
+    run = _RUN
+    scene = bpy.context.scene
+    lines.append("handlers: frame %s, swap %s, load %s" % (
+        _on_frame in bpy.app.handlers.frame_change_post,
+        _depsgraph_swap in bpy.app.handlers.depsgraph_update_post,
+        _load_post in bpy.app.handlers.load_post))
+    lines.append("scene: frame %d, range %d-%d, preview range %s, fps %.2f" % (
+        scene.frame_current, scene.frame_start, scene.frame_end, scene.use_preview_range,
+        scene.render.fps / max(scene.render.fps_base, 1e-6)))
+    rbw = scene.rigidbody_world
+    lines.append("rigid-body world: %s" % ("none" if rbw is None else "enabled=%s" % rbw.enabled))
+    if not run:
+        lines.append("no solver preview is running")
+        return "\n".join(lines)
+    lines.append("run: frames handled %s, loops %s, unstable steps %s, failed %s, error %s" % (
+        run.get("frames", 0), run.get("loops", 0), run.get("unstable", 0),
+        run.get("failed", False), run.get("error", "")))
+    lines.append("last restart: %s; action: %s; range fitted: %s" % (
+        run.get("restart", ""), run.get("action", ""), run.get("range")))
+    lines.append("kinematic poses from the original object (not in the view layer): %s" % run.get("fallback", False))
+    lines.append("bodies: %d dynamic, %d kinematic, %d colliders" % (
+        len(run["dynamics"]), len(run["kinematics"]), len(run["colliders"])))
+    coll = bpy.data.collections.get(run["coll"])
+    arm = coll.m2_phys_rig.armature if coll is not None else None
+    if arm is not None:
+        lines.append("armature scale %s, action %s" % (
+            tuple(round(v, 4) for v in arm.matrix_world.to_scale()), _action_name(arm)))
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    for body in run["dynamics"]:
+        j = body.joint
+        emp = body.sim_empty
+        con = next((c for c in body.obj.constraints if c.name == SIM_CONSTRAINT), None)
+        ev = body.obj.evaluated_get(depsgraph).matrix_world.translation
+        gap = (ev - emp.matrix_world.translation).length if emp is not None else -1.0
+        lines.append(
+            "- %s: joint %s (%s), mass %.5f, inertia %.3e, k %.3e, c %.3e, g %s, bend %.1f deg "
+            "(max %.1f), |w| %.2f, constraint %s, body-vs-sim gap %.5f m" % (
+                body.obj.m2_phys_body.bone, j.empty.name, j.kind, body.mass, body.inertia, j.k, j.c,
+                tuple(round(v, 2) for v in body.gravity), math.degrees(getattr(body, "bend", 0.0)),
+                math.degrees(getattr(body, "max_bend", 0.0)), body.w.length,
+                "none" if con is None else "target=%s mute=%s influence=%.2f" % (
+                    con.target.name if con.target else None, con.mute, con.influence), gap))
+    return "\n".join(lines)
+
+
 def _play_range(scene):
     if scene.use_preview_range:
         return scene.frame_preview_start, scene.frame_preview_end
@@ -775,7 +840,9 @@ def _frame(run, scene, depsgraph):
             else "jump from frame %d to %d" % (last, frame)
         run["restart"] = "%s (playing: %s)" % (why, playing)
     run["last"] = frame
+    run["frames"] = run.get("frames", 0) + 1
     _guard(run)
+    _track(run)
     _write(run)
 
 

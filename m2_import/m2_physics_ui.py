@@ -987,6 +987,19 @@ class M2PHYS_OT_preview_start(Operator):
         return {"FINISHED"}
 
 
+class M2PHYS_OT_solver_report(Operator):
+    """Copy a report of the own solver (state, errors, settings) to the clipboard"""
+    bl_idname = "m2phys.solver_report"
+    bl_label = "Copy Solver Report"
+
+    def execute(self, context):
+        text = phys_solver.report_text()
+        context.window_manager.clipboard = text
+        print(text)
+        self.report({"INFO"}, "Solver report copied to the clipboard.")
+        return {"FINISHED"}
+
+
 class M2PHYS_OT_preview_stop(Operator):
     """Stop the preview and put the skeleton back"""
     bl_idname = "m2phys.preview_stop"
@@ -1225,6 +1238,7 @@ class VIEW3D_PT_m2_physics(Panel):
             box.label(text="Tuning values apply while it runs.", icon="INFO")
             if phys_solver.running():
                 box.label(text="Engine: Own Solver. " + phys_solver.status())
+                box.operator("m2phys.solver_report", icon="COPYDOWN")
             else:
                 box.label(text="Engine: Blender Physics. Stop, pick Own Solver, start again.")
         else:
@@ -1452,6 +1466,7 @@ _classes = (
     M2PHYS_OT_import_phys,
     M2PHYS_OT_export_phys,
     M2PHYS_OT_validate,
+    M2PHYS_OT_solver_report,
     M2PHYS_OT_save_preset,
     M2PHYS_OT_apply_preset,
     M2PHYS_OT_remove_preset,
