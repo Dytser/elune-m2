@@ -140,8 +140,28 @@ def previewing(context) -> bool:
     return scene is not None and scene.get(_GRAVITY_PROP) is not None
 
 
+def _solver_resync(context, live):
+    """The own solver caches the rig's joint frames. An edit that rebuilds a body
+    needs a fresh start; a live value is read again on the next frame."""
+    if live:
+        return
+    from . import phys_solver
+    if phys_solver.running():
+        coll = bpy.data.collections.get(phys_solver.running_collection())
+        if coll is not None:
+            phys_solver.start(context, coll)
+
+
 def apply_body(context, obj, field=""):
     """Bring Blender's physics up to date after a body edit."""
+    live = field in _LIVE_BODY and obj.rigid_body is not None and previewing(context)
+    try:
+        _apply_body(context, obj, field)
+    finally:
+        _solver_resync(context, live)
+
+
+def _apply_body(context, obj, field=""):
     rb = obj.rigid_body
     if field not in _LIVE_BODY or rb is None or not previewing(context):
         stop_playback(context)
@@ -167,6 +187,15 @@ def apply_body(context, obj, field=""):
 def apply_joint(context, empty, field=""):
     """Like ``apply_body``. Turning a spring on or off changes the constraint
     type, which Bullet cannot take while it steps."""
+    props = empty.m2_phys_joint
+    live = (field in _LIVE_JOINT and props.joint_type == "SHOULDER" and previewing(context))
+    try:
+        _apply_joint(context, empty, field)
+    finally:
+        _solver_resync(context, live)
+
+
+def _apply_joint(context, empty, field=""):
     props = empty.m2_phys_joint
     con = empty.rigid_body_constraint
     live = (field in _LIVE_JOINT and props.joint_type == "SHOULDER"
@@ -527,6 +556,8 @@ def register_props():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
     register_handlers()
+    from . import phys_solver
+    phys_solver.register_handlers()
     print("[phys] Elune M2 physics build %s loaded" % BUILD, flush=True)
     bpy.types.Object.m2_phys_body = bpy.props.PointerProperty(type=M2PhysBodyProps)
     bpy.types.Object.m2_phys_joint = bpy.props.PointerProperty(type=M2PhysJointProps)
@@ -535,6 +566,8 @@ def register_props():
 
 def unregister_props():
     unregister_handlers()
+    from . import phys_solver
+    phys_solver.unregister_handlers()
     for owner, attr in ((bpy.types.Object, "m2_phys_body"),
                         (bpy.types.Object, "m2_phys_joint"),
                         (bpy.types.Collection, "m2_phys_rig")):
@@ -1679,6 +1712,8 @@ def clear_follow(arm, coll=None, keep_loop=False):
     removed = 0
     scene = bpy.context.scene
     if scene is not None and not keep_loop:
+        from . import phys_solver
+        phys_solver.stop(scene)
         end_loop(scene)                # every stop and every edit ends a looping preview
         restore_gravity(scene)
     if arm is not None and arm.pose is not None:

@@ -17,7 +17,7 @@ from bpy_extras.io_utils import ExportHelper, ImportHelper
 from mathutils import Matrix, Vector
 
 from . import phys, phys_from_scene, phys_rig, phys_to_scene
-from . import phys_presets
+from . import phys_presets, phys_solver
 
 
 # ---------------------------------------------------------------------------
@@ -42,6 +42,16 @@ class M2PhysicsProps(PropertyGroup):
         description="Radius for new bodies. 0 = pick one from the bone's length")
     joint_type: EnumProperty(name="Joint", items=phys_rig.JOINT_TYPE_ITEMS, default="SHOULDER",
                              description="Joint type used by Connect Selected")
+    engine: EnumProperty(
+        name="Engine", default="BLENDER",
+        items=[("BLENDER", "Blender Physics",
+                "Blender's rigid-body world. Needs the timeline stretched and Cycles modifiers "
+                "on the animation to loop"),
+               ("SOLVER", "Own Solver",
+                "The add-on's own solver. Its state carries across the loop point, and it "
+                "leaves the timeline and the animation alone. Supports shoulder, spherical "
+                "and weld joints; box and polytope collisions are rough")],
+        description="What runs the preview")
     loop_preview: BoolProperty(
         name="Loop Animation", default=True,
         description="Keep the physics running while the animation repeats, so a short "
@@ -945,17 +955,29 @@ class M2PHYS_OT_preview_start(Operator):
             obj.hide_viewport = False
         phys_rig.set_collision_layers(coll)
         phys_rig.sanitize_constraints(context.scene, context.view_layer)
-        if context.scene.m2_physics.loop_preview:
+        own = context.scene.m2_physics.engine == "SOLVER"
+        if context.scene.m2_physics.loop_preview and not own:
             phys_rig.loop_animation(context.scene, arm)
         _resync_joints(context)                 # the frame rate may have changed
         phys_rig.use_game_gravity(context.scene, phys_rig.gravity_scale_of(coll))
-        phys_rig.reset_simulation(context)
+        skipped = []
+        if own:
+            count, skipped = phys_solver.start(context, coll)
+            if count == 0:
+                phys_rig.clear_follow(arm, coll)
+                self.report({"ERROR"}, "No dynamic body hangs from a joint the own solver supports.")
+                return {"CANCELLED"}
+            context.scene.frame_set(context.scene.frame_start)
+        else:
+            phys_rig.reset_simulation(context)
         wired = phys_rig.wire_follow(coll)
         try:
             bpy.ops.screen.animation_play()
         except RuntimeError:
             pass
         msg = "Preview running (build %s): %d bones follow their bodies." % (phys_rig.BUILD, wired)
+        if skipped:
+            msg += " The own solver skips %d joint(s) of an unsupported type." % len(skipped)
         if warnings:
             msg += " " + warnings[0]
         self.report({"WARNING"} if warnings else {"INFO"}, msg)
@@ -1200,10 +1222,11 @@ class VIEW3D_PT_m2_physics(Panel):
             box.label(text="Tuning values apply while it runs.", icon="INFO")
         else:
             box.operator("m2phys.preview_start", icon="PLAY")
+        box.prop(scene_props, "engine", text="")
         box.prop(scene_props, "loop_preview")
         box.prop(scene_props, "mirror_edits")
         rbw = context.scene.rigidbody_world
-        if rbw is not None:
+        if rbw is not None and scene_props.engine == "BLENDER":
             col = box.column(align=True)
             if hasattr(rbw, "substeps_per_frame"):
                 col.prop(rbw, "substeps_per_frame", text="Substeps")
