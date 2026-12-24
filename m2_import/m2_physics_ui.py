@@ -1393,8 +1393,6 @@ class VIEW3D_PT_m2_physics(Panel):
             col.prop(props, "motor_mode")
         else:
             col.prop(props, "distance_factor")
-        if kind in ("SHOULDER", "REVOLUTE", "PRISMATIC"):
-            box.label(text="The blue Z arrow is the joint's axis.", icon="INFO")
         if kind in ("REVOLUTE", "PRISMATIC", "DISTANCE"):
             box.label(text="Preview of this joint type is approximate.", icon="ERROR")
         if kind == "WELD":
